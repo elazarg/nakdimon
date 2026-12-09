@@ -1,0 +1,914 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-09T23:01:58.095343+00:00",
+  "corpus_revision": "cb1dfa190f345679fd38b163c89e168743484086",
+  "run_directory": "models/research-corrected-20261210",
+  "architecture": "Two summed-direction BiLSTM layers; unchanged 400-dimensional model",
+  "seed": 2,
+  "model": {
+    "parameters": 5319222,
+    "onnx_bytes": 21287770,
+    "onnx_sha256": "8e5a1c6793319ba2624995e9317b638f4b0a95d6caf334df64c1881de20081f5",
+    "checkpoint_sha256": "89a250610d4890f9b280c944a15eaf19f63f5fdc3db565a9cab5f64bbdd5b385",
+    "card_sha256": "93210931b6686931011066bb143eba8e61b88ab940ef9be4c869dc81554e68e3",
+    "inference": {
+      "window": 128,
+      "overlap": 64
+    },
+    "selected_continuation_epoch": 3,
+    "variant": "ema"
+  },
+  "development": {
+    "documents": 36,
+    "previous": {
+      "dec": 0.9769002534156915,
+      "cha": 0.9592941818298604,
+      "wor": 0.8831605405791843,
+      "voc": 0.9173965384795933,
+      "wor_oov": 0.6429287437747133,
+      "voc_oov": 0.7399098407030229
+    },
+    "scratch_at_128_64": {
+      "dec": 0.9763906500195921,
+      "cha": 0.958502192981961,
+      "wor": 0.8810817276098202,
+      "voc": 0.9157447337194401,
+      "wor_oov": 0.6436902226666282,
+      "voc_oov": 0.7343536501249568
+    },
+    "selected": {
+      "dec": 0.9769308331222955,
+      "cha": 0.9593624288315339,
+      "wor": 0.8828885880475634,
+      "voc": 0.9176421803686678,
+      "wor_oov": 0.6432490602553907,
+      "voc_oov": 0.7340108825798157
+    }
+  },
+  "training": {
+    "training_documents": 1805,
+    "quarantined_exclusions": 4,
+    "stages": [
+      {
+        "stage": "scratch",
+        "epochs": 6,
+        "updates": 2812,
+        "nonpadding_exposures": 28612561,
+        "loop_seconds": 601.1197,
+        "process_seconds": 616.2494
+      },
+      {
+        "stage": "continuation",
+        "epochs": 3,
+        "updates": 657,
+        "nonpadding_exposures": 5199615,
+        "loop_seconds": 162.3239,
+        "process_seconds": 177.5331
+      }
+    ],
+    "cache_preparation_seconds": 84.31581810000353,
+    "history": {
+      "lstm-reset": [
+        {
+          "epoch": 1,
+          "variant": "raw",
+          "group": "premodern",
+          "peak_lr": 0.008,
+          "batch_size": 128,
+          "window": 80,
+          "validation_window": 80,
+          "validation_overlap": 10,
+          "seconds": 169.6310350000058,
+          "validation": {
+            "dec": 0.920832328812631,
+            "cha": 0.8640064804524665,
+            "wor": 0.672014311454733,
+            "voc": 0.7344747191025555,
+            "wor_oov": 0.4014805109637545,
+            "voc_oov": 0.48555038057718297
+          }
+        },
+        {
+          "epoch": 1,
+          "variant": "ema",
+          "group": "premodern",
+          "peak_lr": 0.008,
+          "batch_size": 128,
+          "window": 80,
+          "validation_window": 80,
+          "validation_overlap": 10,
+          "seconds": 179.86595150000358,
+          "validation": {
+            "dec": 0.9206224509573032,
+            "cha": 0.8639116630577739,
+            "wor": 0.6709287056090161,
+            "voc": 0.733996526511257,
+            "wor_oov": 0.4043498010677927,
+            "voc_oov": 0.48682296563162913
+          }
+        },
+        {
+          "epoch": 2,
+          "variant": "raw",
+          "group": "automatic",
+          "peak_lr": 0.003,
+          "batch_size": 128,
+          "window": 80,
+          "validation_window": 80,
+          "validation_overlap": 10,
+          "seconds": 304.9503712000005,
+          "validation": {
+            "dec": 0.9660984454864667,
+            "cha": 0.9405560948756677,
+            "wor": 0.8405129412726824,
+            "voc": 0.8795425314117611,
+            "wor_oov": 0.5858259222260314,
+            "voc_oov": 0.6705884515949618
+          }
+        },
+        {
+          "epoch": 2,
+          "variant": "ema",
+          "group": "automatic",
+          "peak_lr": 0.003,
+          "batch_size": 128,
+          "window": 80,
+          "validation_window": 80,
+          "validation_overlap": 10,
+          "seconds": 316.28563150000264,
+          "validation": {
+            "dec": 0.9670643444006122,
+            "cha": 0.9422785366625155,
+            "wor": 0.8472126350049836,
+            "voc": 0.8842382991186074,
+            "wor_oov": 0.602292284002419,
+            "voc_oov": 0.6802031763168461
+          }
+        },
+        {
+          "epoch": 3,
+          "variant": "raw",
+          "group": "automatic",
+          "peak_lr": 0.001,
+          "batch_size": 128,
+          "window": 80,
+          "validation_window": 80,
+          "validation_overlap": 10,
+          "seconds": 444.0831324000028,
+          "validation": {
+            "dec": 0.96954802795157,
+            "cha": 0.9465109379062709,
+            "wor": 0.8587936689893514,
+            "voc": 0.8934342153014718,
+            "wor_oov": 0.6238858258549264,
+            "voc_oov": 0.7029137145512985
+          }
+        },
+        {
+          "epoch": 3,
+          "variant": "ema",
+          "group": "automatic",
+          "peak_lr": 0.001,
+          "batch_size": 128,
+          "window": 80,
+          "validation_window": 80,
+          "validation_overlap": 10,
+          "seconds": 455.22522480000043,
+          "validation": {
+            "dec": 0.9700306719791023,
+            "cha": 0.9475798437244523,
+            "wor": 0.8601952198718645,
+            "voc": 0.8959943480376213,
+            "wor_oov": 0.6254294236030885,
+            "voc_oov": 0.706613398703138
+          }
+        },
+        {
+          "epoch": 4,
+          "variant": "raw",
+          "group": "modern",
+          "peak_lr": 0.001,
+          "batch_size": 128,
+          "window": 80,
+          "validation_window": 80,
+          "validation_overlap": 10,
+          "seconds": 494.825376700006,
+          "validation": {
+            "dec": 0.9749455348253638,
+            "cha": 0.9562277281530343,
+            "wor": 0.8729385265379395,
+            "voc": 0.9081256584412745,
+            "wor_oov": 0.6293431141486123,
+            "voc_oov": 0.7129520511226739
+          }
+        },
+        {
+          "epoch": 4,
+          "variant": "ema",
+          "group": "modern",
+          "peak_lr": 0.001,
+          "batch_size": 128,
+          "window": 80,
+          "validation_window": 80,
+          "validation_overlap": 10,
+          "seconds": 505.16024740000285,
+          "validation": {
+            "dec": 0.9729122584553858,
+            "cha": 0.952405800251825,
+            "wor": 0.8686861284447392,
+            "voc": 0.9034162096806175,
+            "wor_oov": 0.6292239140878424,
+            "voc_oov": 0.7131913914921582
+          }
+        },
+        {
+          "epoch": 5,
+          "variant": "raw",
+          "group": "modern",
+          "peak_lr": 0.001,
+          "batch_size": 128,
+          "window": 80,
+          "validation_window": 80,
+          "validation_overlap": 10,
+          "seconds": 544.2280749999991,
+          "validation": {
+            "dec": 0.9759721261735251,
+            "cha": 0.9576885530205143,
+            "wor": 0.8773826893544757,
+            "voc": 0.9138046831557877,
+            "wor_oov": 0.6364964712454798,
+            "voc_oov": 0.7225957708658485
+          }
+        },
+        {
+          "epoch": 5,
+          "variant": "ema",
+          "group": "modern",
+          "peak_lr": 0.001,
+          "batch_size": 128,
+          "window": 80,
+          "validation_window": 80,
+          "validation_overlap": 10,
+          "seconds": 553.7593166000006,
+          "validation": {
+            "dec": 0.9755549890220132,
+            "cha": 0.9572809484432652,
+            "wor": 0.8784878951410843,
+            "voc": 0.9122185199909589,
+            "wor_oov": 0.6391286039096182,
+            "voc_oov": 0.7236104534997319
+          }
+        },
+        {
+          "epoch": 6,
+          "variant": "raw",
+          "group": "modern",
+          "peak_lr": 0.0003,
+          "batch_size": 128,
+          "window": 80,
+          "validation_window": 80,
+          "validation_overlap": 10,
+          "seconds": 591.7583012000032,
+          "validation": {
+            "dec": 0.9765450491838332,
+            "cha": 0.9587690466930125,
+            "wor": 0.8797734997637298,
+            "voc": 0.9155558289843986,
+            "wor_oov": 0.6394376145502225,
+            "voc_oov": 0.7322543619766511
+          }
+        },
+        {
+          "epoch": 6,
+          "variant": "ema",
+          "group": "modern",
+          "peak_lr": 0.0003,
+          "batch_size": 128,
+          "window": 80,
+          "validation_window": 80,
+          "validation_overlap": 10,
+          "seconds": 601.1196603999997,
+          "validation": {
+            "dec": 0.9763371917472111,
+            "cha": 0.9583908630908831,
+            "wor": 0.8804211978545795,
+            "voc": 0.914783876456795,
+            "wor_oov": 0.6425915588220232,
+            "voc_oov": 0.7333664113395897
+          }
+        }
+      ],
+      "lstm-long": [
+        {
+          "epoch": 1,
+          "variant": "raw",
+          "group": "modern",
+          "peak_lr": 0.0003,
+          "batch_size": 32,
+          "window": 256,
+          "validation_window": 128,
+          "validation_overlap": 64,
+          "seconds": 44.14022630000545,
+          "validation": {
+            "dec": 0.976743727204502,
+            "cha": 0.958941111114776,
+            "wor": 0.8810122231214422,
+            "voc": 0.9169420271314683,
+            "wor_oov": 0.640967996232916,
+            "voc_oov": 0.736830024294452
+          }
+        },
+        {
+          "epoch": 1,
+          "variant": "ema",
+          "group": "modern",
+          "peak_lr": 0.0003,
+          "batch_size": 32,
+          "window": 256,
+          "validation_window": 128,
+          "validation_overlap": 64,
+          "seconds": 54.1144007000039,
+          "validation": {
+            "dec": 0.9766352007153102,
+            "cha": 0.9589248660647383,
+            "wor": 0.8821624184533997,
+            "voc": 0.9172599034192594,
+            "wor_oov": 0.6462549380375441,
+            "voc_oov": 0.7351715373040173
+          }
+        },
+        {
+          "epoch": 2,
+          "variant": "raw",
+          "group": "modern",
+          "peak_lr": 0.0001,
+          "batch_size": 32,
+          "window": 256,
+          "validation_window": 128,
+          "validation_overlap": 64,
+          "seconds": 97.22781500000565,
+          "validation": {
+            "dec": 0.9768488986405337,
+            "cha": 0.959212213981455,
+            "wor": 0.8819421944799242,
+            "voc": 0.9167674137843387,
+            "wor_oov": 0.6422996805581292,
+            "voc_oov": 0.7325653760055278
+          }
+        },
+        {
+          "epoch": 2,
+          "variant": "ema",
+          "group": "modern",
+          "peak_lr": 0.0001,
+          "batch_size": 32,
+          "window": 256,
+          "validation_window": 128,
+          "validation_overlap": 64,
+          "seconds": 106.89909050000279,
+          "validation": {
+            "dec": 0.9768562764417553,
+            "cha": 0.9592160139968684,
+            "wor": 0.8825070228875053,
+            "voc": 0.9170974589097836,
+            "wor_oov": 0.6456588499044603,
+            "voc_oov": 0.7367220571523652
+          }
+        },
+        {
+          "epoch": 3,
+          "variant": "raw",
+          "group": "modern",
+          "peak_lr": 3e-05,
+          "batch_size": 32,
+          "window": 256,
+          "validation_window": 128,
+          "validation_overlap": 64,
+          "seconds": 152.230618900001,
+          "validation": {
+            "dec": 0.9768779963878778,
+            "cha": 0.9592498775537242,
+            "wor": 0.8825606683783954,
+            "voc": 0.9171932261801595,
+            "wor_oov": 0.6419316813262187,
+            "voc_oov": 0.7316529459220691
+          }
+        },
+        {
+          "epoch": 3,
+          "variant": "ema",
+          "group": "modern",
+          "peak_lr": 3e-05,
+          "batch_size": 32,
+          "window": 256,
+          "validation_window": 128,
+          "validation_overlap": 64,
+          "seconds": 162.3239379000006,
+          "validation": {
+            "dec": 0.9769308331222955,
+            "cha": 0.9593624288315339,
+            "wor": 0.8828885880475634,
+            "voc": 0.9176421803686678,
+            "wor_oov": 0.6432490602553907,
+            "voc_oov": 0.7340108825798157
+          }
+        }
+      ]
+    }
+  },
+  "primary_test": {
+    "documents": 110,
+    "sources": 11,
+    "metrics": {
+      "ReferenceV1": {
+        "dec": 0.978938225308519,
+        "cha": 0.9634458220069212,
+        "wor": 0.8970118827923671,
+        "voc": 0.9159391116142772,
+        "wor_oov": 0.6343501321564189,
+        "voc_oov": 0.6811242521558603
+      },
+      "Candidate": {
+        "dec": 0.9802597606449254,
+        "cha": 0.965549611587796,
+        "wor": 0.9031739629208317,
+        "voc": 0.919377242085779,
+        "wor_oov": 0.6473029039215377,
+        "voc_oov": 0.689528797207707
+      },
+      "PreviousCandidate": {
+        "dec": 0.9797056301185454,
+        "cha": 0.9646198562934193,
+        "wor": 0.9009186528489088,
+        "voc": 0.9161861579101275,
+        "wor_oov": 0.6494563004370636,
+        "voc_oov": 0.6863140376285352
+      }
+    },
+    "paired_bootstrap": {
+      "ReferenceV1": {
+        "method": "paired document bootstrap within each source; equal fixed source weights",
+        "replicates": 2000,
+        "seed": 2,
+        "confidence_level": 0.95,
+        "difference_candidate_minus_reference": 0.00616208012846459,
+        "difference_percentage_points": 0.616208012846459,
+        "percentile_interval": [
+          0.002031961272920428,
+          0.010481181132466665
+        ],
+        "percentile_interval_percentage_points": [
+          0.2031961272920428,
+          1.0481181132466666
+        ],
+        "limitations": [
+          "Conditional on the observed source genres; sources are not resampled.",
+          "Does not quantify training-seed variability, model-selection uncertainty or distribution shift.",
+          "Assumes documents are suitable independent resampling units within each source; shared provenance can weaken this assumption.",
+          "A percentile bootstrap interval is not a posterior probability or proof of superiority."
+        ]
+      },
+      "PreviousCandidate": {
+        "method": "paired document bootstrap within each source; equal fixed source weights",
+        "replicates": 2000,
+        "seed": 2,
+        "confidence_level": 0.95,
+        "difference_candidate_minus_reference": 0.0022553100719228942,
+        "difference_percentage_points": 0.2255310071922894,
+        "percentile_interval": [
+          -0.0016283680424202906,
+          0.005910886262238493
+        ],
+        "percentile_interval_percentage_points": [
+          -0.16283680424202907,
+          0.5910886262238493
+        ],
+        "limitations": [
+          "Conditional on the observed source genres; sources are not resampled.",
+          "Does not quantify training-seed variability, model-selection uncertainty or distribution shift.",
+          "Assumes documents are suitable independent resampling units within each source; shared provenance can weaken this assumption.",
+          "A percentile bootstrap interval is not a posterior probability or proof of superiority."
+        ]
+      }
+    },
+    "benchmark_seconds": 555.6499924000018
+  },
+  "sensitivity": {
+    "original-gold-110": {
+      "document_count": 110,
+      "excluded_relative_paths": [],
+      "metrics": {
+        "ReferenceV1": {
+          "dec": 0.9790628342899595,
+          "cha": 0.9636746316145768,
+          "wor": 0.8974731741913072,
+          "voc": 0.9164495430623575,
+          "wor_oov": 0.636448034254321,
+          "voc_oov": 0.6832221542537624
+        },
+        "Candidate": {
+          "dec": 0.9803843696263659,
+          "cha": 0.9657784211954518,
+          "wor": 0.9036352543197718,
+          "voc": 0.9198876735338591,
+          "wor_oov": 0.6494008060194397,
+          "voc_oov": 0.691626699305609
+        },
+        "PreviousCandidate": {
+          "dec": 0.9796449204548712,
+          "cha": 0.9645084655608746,
+          "wor": 0.9006806435485483,
+          "voc": 0.9159972886589071,
+          "wor_oov": 0.6484073493881124,
+          "voc_oov": 0.6852650865795842
+        }
+      },
+      "paired_bootstrap": {
+        "ReferenceV1": {
+          "method": "paired document bootstrap within each source; equal fixed source weights",
+          "replicates": 2000,
+          "seed": 2,
+          "confidence_level": 0.95,
+          "difference_candidate_minus_reference": 0.00616208012846459,
+          "difference_percentage_points": 0.616208012846459,
+          "percentile_interval": [
+            0.0020319612729204294,
+            0.010481181132466665
+          ],
+          "percentile_interval_percentage_points": [
+            0.20319612729204295,
+            1.0481181132466666
+          ],
+          "limitations": [
+            "Conditional on the observed source genres; sources are not resampled.",
+            "Does not quantify training-seed variability, model-selection uncertainty or distribution shift.",
+            "Assumes documents are suitable independent resampling units within each source; shared provenance can weaken this assumption.",
+            "A percentile bootstrap interval is not a posterior probability or proof of superiority."
+          ]
+        },
+        "PreviousCandidate": {
+          "method": "paired document bootstrap within each source; equal fixed source weights",
+          "replicates": 2000,
+          "seed": 2,
+          "confidence_level": 0.95,
+          "difference_candidate_minus_reference": 0.002954610771223594,
+          "difference_percentage_points": 0.2954610771223594,
+          "percentile_interval": [
+            -0.001099998054455712,
+            0.006931633966568648
+          ],
+          "percentile_interval_percentage_points": [
+            -0.10999980544557118,
+            0.6931633966568648
+          ],
+          "limitations": [
+            "Conditional on the observed source genres; sources are not resampled.",
+            "Does not quantify training-seed variability, model-selection uncertainty or distribution shift.",
+            "Assumes documents are suitable independent resampling units within each source; shared provenance can weaken this assumption.",
+            "A percentile bootstrap interval is not a posterior probability or proof of superiority."
+          ]
+        }
+      }
+    },
+    "corrected-gold-108": {
+      "document_count": 108,
+      "excluded_relative_paths": [
+        "kol/2.txt",
+        "kol/4.txt"
+      ],
+      "metrics": {
+        "ReferenceV1": {
+          "dec": 0.9790277581954269,
+          "cha": 0.963581831383528,
+          "wor": 0.8978460539371493,
+          "voc": 0.9167052067688629,
+          "wor_oov": 0.6383384479158946,
+          "voc_oov": 0.6854716445753529
+        },
+        "Candidate": {
+          "dec": 0.98020257521381,
+          "cha": 0.9654460343184851,
+          "wor": 0.9029952996525924,
+          "voc": 0.9193329784418155,
+          "wor_oov": 0.651130205146958,
+          "voc_oov": 0.6938719149050566
+        },
+        "PreviousCandidate": {
+          "dec": 0.9796838709155533,
+          "cha": 0.9645876953633185,
+          "wor": 0.9008825922897322,
+          "voc": 0.9161889291179409,
+          "wor_oov": 0.6528874774105602,
+          "voc_oov": 0.6904918660696865
+        }
+      },
+      "paired_bootstrap": {
+        "ReferenceV1": {
+          "method": "paired document bootstrap within each source; equal fixed source weights",
+          "replicates": 2000,
+          "seed": 2,
+          "confidence_level": 0.95,
+          "difference_candidate_minus_reference": 0.005149245715443105,
+          "difference_percentage_points": 0.5149245715443105,
+          "percentile_interval": [
+            0.0014801428163274902,
+            0.008841487973481691
+          ],
+          "percentile_interval_percentage_points": [
+            0.14801428163274902,
+            0.8841487973481691
+          ],
+          "limitations": [
+            "Conditional on the observed source genres; sources are not resampled.",
+            "Does not quantify training-seed variability, model-selection uncertainty or distribution shift.",
+            "Assumes documents are suitable independent resampling units within each source; shared provenance can weaken this assumption.",
+            "A percentile bootstrap interval is not a posterior probability or proof of superiority."
+          ]
+        },
+        "PreviousCandidate": {
+          "method": "paired document bootstrap within each source; equal fixed source weights",
+          "replicates": 2000,
+          "seed": 2,
+          "confidence_level": 0.95,
+          "difference_candidate_minus_reference": 0.0021127073628602337,
+          "difference_percentage_points": 0.2112707362860234,
+          "percentile_interval": [
+            -0.0018194662123652337,
+            0.0058854721886385025
+          ],
+          "percentile_interval_percentage_points": [
+            -0.1819466212365234,
+            0.5885472188638502
+          ],
+          "limitations": [
+            "Conditional on the observed source genres; sources are not resampled.",
+            "Does not quantify training-seed variability, model-selection uncertainty or distribution shift.",
+            "Assumes documents are suitable independent resampling units within each source; shared provenance can weaken this assumption.",
+            "A percentile bootstrap interval is not a posterior probability or proof of superiority."
+          ]
+        }
+      }
+    },
+    "original-gold-108": {
+      "document_count": 108,
+      "excluded_relative_paths": [
+        "kol/2.txt",
+        "kol/4.txt"
+      ],
+      "metrics": {
+        "ReferenceV1": {
+          "dec": 0.97915099392776,
+          "cha": 0.9638080612780479,
+          "wor": 0.8982950603238045,
+          "voc": 0.9172156382169431,
+          "wor_oov": 0.6404363500137967,
+          "voc_oov": 0.6875695466732551
+        },
+        "Candidate": {
+          "dec": 0.9803258109461432,
+          "cha": 0.9656722642130048,
+          "wor": 0.9034443060392476,
+          "voc": 0.9198434098898958,
+          "wor_oov": 0.65322810724486,
+          "voc_oov": 0.6959698170029587
+        },
+        "PreviousCandidate": {
+          "dec": 0.9796217880027716,
+          "cha": 0.9644737249176379,
+          "wor": 0.9006322979770865,
+          "voc": 0.9160000598667204,
+          "wor_oov": 0.6518385263616092,
+          "voc_oov": 0.6894429150207355
+        }
+      },
+      "paired_bootstrap": {
+        "ReferenceV1": {
+          "method": "paired document bootstrap within each source; equal fixed source weights",
+          "replicates": 2000,
+          "seed": 2,
+          "confidence_level": 0.95,
+          "difference_candidate_minus_reference": 0.005149245715443104,
+          "difference_percentage_points": 0.5149245715443105,
+          "percentile_interval": [
+            0.001480142816327489,
+            0.00884148797348169
+          ],
+          "percentile_interval_percentage_points": [
+            0.1480142816327489,
+            0.884148797348169
+          ],
+          "limitations": [
+            "Conditional on the observed source genres; sources are not resampled.",
+            "Does not quantify training-seed variability, model-selection uncertainty or distribution shift.",
+            "Assumes documents are suitable independent resampling units within each source; shared provenance can weaken this assumption.",
+            "A percentile bootstrap interval is not a posterior probability or proof of superiority."
+          ]
+        },
+        "PreviousCandidate": {
+          "method": "paired document bootstrap within each source; equal fixed source weights",
+          "replicates": 2000,
+          "seed": 2,
+          "confidence_level": 0.95,
+          "difference_candidate_minus_reference": 0.0028120080621609335,
+          "difference_percentage_points": 0.28120080621609334,
+          "percentile_interval": [
+            -0.0012195057464106584,
+            0.006702802089147702
+          ],
+          "percentile_interval_percentage_points": [
+            -0.12195057464106585,
+            0.6702802089147702
+          ],
+          "limitations": [
+            "Conditional on the observed source genres; sources are not resampled.",
+            "Does not quantify training-seed variability, model-selection uncertainty or distribution shift.",
+            "Assumes documents are suitable independent resampling units within each source; shared provenance can weaken this assumption.",
+            "A percentile bootstrap interval is not a posterior probability or proof of superiority."
+          ]
+        }
+      }
+    }
+  },
+  "verification": {
+    "implementation_tests": {
+      "python_suite": {
+        "passed": 153,
+        "skipped": 9,
+        "warnings": 4,
+        "seconds": 140.61,
+        "command": ".venv/Scripts/python.exe -m pytest packages/nakdimon/tests packages/nakdimon-train/tests -q",
+        "skipped_reason": "historical pre-NFC fixture checks"
+      },
+      "javascript_suite": {
+        "passed": 8,
+        "seconds": 70.624,
+        "command": "npm test (packages/nakdimon-js)"
+      },
+      "targeted_experiment_provenance_split_tests": {
+        "passed": 23
+      },
+      "notes": [
+        "Python exporter emitted expected legacy-export/dynamic-LSTM warnings; numerical export parity is separately checked for the selected model.",
+        "The broad suites ran concurrently with the early scratch training phase."
+      ]
+    },
+    "export": {
+      "onnx_sha256": "8e5a1c6793319ba2624995e9317b638f4b0a95d6caf334df64c1881de20081f5",
+      "card_sha256": "93210931b6686931011066bb143eba8e61b88ab940ef9be4c869dc81554e68e3",
+      "onnx_bytes": 21287770,
+      "parameters": 5319222,
+      "parity": [
+        {
+          "shape": [
+            1,
+            80
+          ],
+          "head_max_abs_errors": [
+            6.67572021484375e-06,
+            6.67572021484375e-06,
+            5.7220458984375e-06
+          ],
+          "argmax_equal": true
+        },
+        {
+          "shape": [
+            2,
+            127
+          ],
+          "head_max_abs_errors": [
+            5.7220458984375e-06,
+            1.33514404296875e-05,
+            7.62939453125e-06
+          ],
+          "argmax_equal": true
+        },
+        {
+          "shape": [
+            3,
+            128
+          ],
+          "head_max_abs_errors": [
+            9.5367431640625e-06,
+            1.1444091796875e-05,
+            1.049041748046875e-05
+          ],
+          "argmax_equal": true
+        }
+      ]
+    },
+    "javascript_parity": {
+      "status": "passed",
+      "completed_at_utc": "2026-12-09T22:48:34.785Z",
+      "cases": 4,
+      "byte_exact": true,
+      "includes_empty_and_long_inputs": true,
+      "runtime": "onnxruntime-node",
+      "runtime_version": "1.31.1",
+      "node_version": "v24.13.1",
+      "card": {
+        "inventory": "v2",
+        "window": 128,
+        "overlap": 64,
+        "pad_to_window": false,
+        "stitching": "center",
+        "config": {
+          "n_letters": 43,
+          "n_niqqud": 15,
+          "n_dagesh": 3,
+          "n_sin": 4,
+          "d_model": 400,
+          "n_layers": 2,
+          "dropout": 0.1,
+          "max_context": 80,
+          "architecture": "bilstm"
+        },
+        "train_run": "models\\research-corrected-20261210",
+        "sha256": "8e5a1c6793319ba2624995e9317b638f4b0a95d6caf334df64c1881de20081f5"
+      },
+      "javascript_card": {
+        "inventory": "v2",
+        "window": 128,
+        "overlap": 64,
+        "padToWindow": false
+      },
+      "session_settings": {
+        "executionProviders": [
+          "cpu"
+        ],
+        "executionMode": "sequential",
+        "intraOpNumThreads": 1,
+        "interOpNumThreads": 1
+      },
+      "sha256": {
+        "model": "8e5a1c6793319ba2624995e9317b638f4b0a95d6caf334df64c1881de20081f5",
+        "card": "93210931b6686931011066bb143eba8e61b88ab940ef9be4c869dc81554e68e3",
+        "python_examples": "4fa0a78c6df44560bf059f0868dc0e43ae91945a86d629f40cf32e97e3ffe626",
+        "verification_script": "a97459480a1e6c704d9e9649f4d9229652c8d6ae0524ac75da92e8094dd13bcb",
+        "javascript_dist": {
+          "encode.js": "76140b32eaf40c2c0c30067183ca8673faede08697927bcc0ce7400c41035623",
+          "hebrew.js": "bdd3bfa18f2025d1aad3f9aa37c92192614e8b7858392a66e4476ea8747c46e4",
+          "index.js": "75f4fcd4d20038f1b1eac3a8c9aa4cb38a83baa2a58211e4dc03a2d9ab3fbd0b",
+          "runtime.js": "ca3f3f26db5edaf01955b262478b57b2c53badcbd997bf70fed4fa675da9e835",
+          "spec.gen.js": "76f0f36d5579d6eb4e7bea9ea0d6c02a35e992b699eb672278997e56bdcff6c9"
+        }
+      }
+    },
+    "sensitivity_status": "passed",
+    "independent_training_audit": {
+      "status": "passed",
+      "recorded_at_utc": "2026-12-09T22:50:50.222817+00:00",
+      "review": "Independent read-only subagent audit; benchmark outputs and metrics were not inspected.",
+      "selected": "continuation epoch 3 EMA",
+      "selected_validation_wor": 0.8828885880475634,
+      "scratch_validation_wor_128_64": 0.8810817276098202,
+      "previous_validation_wor": 0.8831605405791843,
+      "parameters": 5319222,
+      "verified_cache_artifacts": 4,
+      "training_documents": 1805,
+      "quarantined_documents_excluded": 4,
+      "verified_source_archives": {
+        "scratch": 31,
+        "continuation": 31
+      },
+      "verified_current_validation_documents": 36,
+      "stages": [
+        {
+          "stage": "scratch",
+          "epochs": 6,
+          "updates": 2812,
+          "nonpadding_exposures": 28612561,
+          "loop_seconds": 601.1197,
+          "process_seconds": 616.2494
+        },
+        {
+          "stage": "continuation",
+          "epochs": 3,
+          "updates": 657,
+          "nonpadding_exposures": 5199615,
+          "loop_seconds": 162.3239,
+          "process_seconds": 177.5331
+        }
+      ],
+      "guarantees": [
+        "Selected checkpoint is maximum validation WOR across fixed128/64 scratch incumbent and six continuation records.",
+        "Frozen checkpoint bytes, weights, configuration and metadata match selection.",
+        "All cache fingerprints, NPZ hashes and current raw corpus-file hashes match.",
+        "Launch archives match recorded source hashes; no training-source changes between phases."
+      ],
+      "limitations": [
+        "One seed; development-set checkpoint selection.",
+        "Previous selected trajectory has four modern passes; new selected trajectory has six.",
+        "Corpus corrections and removed incomplete documents are combined data changes, not isolated causal effects."
+      ]
+    }
+  },
+  "conclusion": "The retrained model improves test macro WOR over released v1 in all reported analyses. Its positive difference versus the previous research model remains inconclusive; corrected development WOR is slightly lower. No packaged default was replaced.",
+  "limitations": [
+    "Previously observed benchmark; corpus gold was inspected during model-assisted annotation review.",
+    "One training seed; document bootstrap omits training-seed and model-selection uncertainty.",
+    "Known overlaps: kol/2.txt and kol/4.txt; their exclusion does not establish independence.",
+    "The previous selected trajectory had four modern passes; the new winner had six.",
+    "Changes combine label corrections and removal of four incomplete stories; this is not an isolated causal ablation.",
+    "OOV WOR regressed slightly versus the previous research model on corrected gold."
+  ]
+}

@@ -1,84 +1,132 @@
-# Nakdimon: a simple Hebrew diacritizer
+# Nakdimon: Hebrew diacritization
 
-Repository for the paper [Restoring Hebrew Diacritics Without a Dictionary](https://arxiv.org/abs/2105.05209) by Elazar Gershuni and Yuval Pinter.
+Nakdimon adds Hebrew niqqud while preserving the input's full spelling. It runs
+locally with ONNX Runtime, without a dictionary, external service or TensorFlow.
+Python and JavaScript share the same text specification and model.
 
-Demo: https://nakdimon.org/
+**Version 2.0** ships a 5.32-million-parameter recurrent model (21.3 MB), trained
+on the corrected corpus with PyTorch. It builds on
+[Restoring Hebrew Diacritics Without a Dictionary](https://aclanthology.org/2022.findings-naacl.75/)
+by Elazar Gershuni and Yuval Pinter.
 
-Requires Python 3.12+. The runtime uses ONNX Runtime (no TensorFlow required to run inference).
+## Looking for v1 or paper replication?
 
-Locally:
-```
-$ pip install nakdimon
-$ diacritize input_file.txt -o=output_file.txt
-```
+Use **[v0.2.1, the maintained v1 release](https://github.com/elazarg/nakdimon/tree/v0.2.1)**
+to run the original model with modern Python:
 
-## Building and running docker container
-```
-$ docker build -t nakdimon .
-$ docker run --rm -it nakdimon /bin/bash
-```
-
-## Development setup (with uv)
-```
-$ uv sync                  # install runtime deps
-$ uv sync --extra train    # add TensorFlow stack (Python 3.12–3.13 only)
-$ uv sync --extra research # add matplotlib/seaborn for plots
+```sh
+python -m pip install "nakdimon==0.2.1"
+diacritize input.txt -o output.txt
 ```
 
-## Training and evaluating
-Training requires the `[train]` extra (TensorFlow + wandb + tf2onnx):
-```
-$ pip install 'nakdimon[train]'
-```
-Then:
-```
-> python -m nakdimon train --model=models/Nakdimon.keras
-> python scripts/convert_to_onnx.py models/Nakdimon.keras models/Nakdimon.onnx
-> python -m nakdimon run_test --test_set=tests/new --model=models/Nakdimon.onnx
-> python -m nakdimon results --test_set=tests/new --systems Snopi Morfix Dicta MajAllWithDicta Nakdimon
-```
-The trained `.h5` is converted to `.onnx` once; the runtime predictor consumes `.onnx`.
-By default, the bundled model is `nakdimon/data/Nakdimon.onnx` (shipped in the wheel).
+For the paper's original training code, pretrained H5 model and pinned corpus,
+use the **[naacl-2022 snapshot](https://github.com/elazarg/nakdimon/tree/naacl-2022)**
+in a separate legacy environment. The modernized v1 package and v2 training are
+not exact reproductions of that historical training implementation.
+**[V1_REPLICATION.md](V1_REPLICATION.md)** explains the usable paths, environment
+requirements and checks. The current default model and corrected labels are v2.
 
-The second step asks the Nakdimon server to predict the diacritics for the test set. You may skip this step.
-A folder for the results is created in the chosen test folder, with the same name as the model; in this case, `tests/new/NakdimonNew`.
-By default, the test set is the one used in the paper (`tests/new`); you can use `tests/dicta` instead.
-If the test results already exist, you may skip this step. If you are not sure, you can use the `--skip_existing` flag.
+## Python
 
-The third step calculates and prints the results (DEC, CHA, WOR and VOC metrics, as well as OOV_WOR and OOV_VOC).
-By default, the systems are the folders in the chosen test folder.
-For the Dicta test set (`/tests/dicta`) you should use `MajAllNoDicta` instead of `MajAllWithDicta`, otherwise the vocabulary for the Majority would include the test set itself.
+Python 3.12 or newer:
 
-## Diacritizing a single file
-```
-> python nakdimon predict input_file.txt output_file.txt
+```sh
+python -m pip install "nakdimon==2.0.0"
+diacritize input.txt -o output.txt
+# Or pipe UTF-8 text to: diacritize -
 ```
 
-## Using other systems
-You can use the `run_test` command to run the test set on other systems, such as Dicta:
-```
-> python nakdimon run_test --test_set=tests/new --system=Dicta
-```
-This will create a folder named `Dicta` for the results in the `tests/new` folder.
-Note that `Morfix` cannot be used in this manner, as its license prohibit automatic use.
+```python
+import nakdimon
 
-## Running ablation tests
-You can use the `--ablation` flag to train different models for the ablation tests and other experiments:
+print(nakdimon.diacritize("שלום עולם"))
+# A custom ONNX model must keep its adjacent .onnx.json model card:
+print(nakdimon.diacritize("שלום עולם", "my_model.onnx"))
 ```
-> python -m nakdimon train --model=models/SingleLayer.keras --ablation=SingleLayer
-```
-See the file `ablation.py` for the list of available ablation parameters.
 
-## Important folders
-* `hebrew_diacritized` is the training set.
-* `tests` contains three tests sets: `new`, `dicta` and `validation`.
-  Each test set has an `expected` folder that describes the ground truth.
-  The results of `python nakdimon run_test` are stored in sibling folder, named after the model.
-* `models` contains the trained model.
-* `nakdimon` holds the source code.
+The wheel includes the model and card. Inference is offline after installation.
+Output uses NFC mark order and retains full spelling; the documented text
+normalization rules still apply. Parsers accept both NFC and legacy mark order.
+
+## JavaScript and browser
+
+The [v2.0.0 release](https://github.com/elazarg/nakdimon/releases/tag/v2.0.0)
+includes an installable JavaScript archive, the model and its card. The JavaScript
+package is distributed as a release asset; it is not published to the npm registry.
+
+```sh
+npm install https://github.com/elazarg/nakdimon/releases/download/v2.0.0/nakdimon-2.0.0.tgz onnxruntime-node
+```
+
+```js
+import * as ort from "onnxruntime-node";
+import { readFileSync } from "node:fs";
+import { createDiacritizer } from "nakdimon";
+
+const card = JSON.parse(readFileSync("Nakdimon.onnx.json", "utf8"));
+const model = await createDiacritizer(ort, "Nakdimon.onnx", card);
+console.log(await model.diacritize("שלום עולם"));
+```
+
+Keep `Nakdimon.onnx` and `Nakdimon.onnx.json` together. The card selects the label
+inventory and inference window; omitting it selects legacy v1 defaults.
+For a browser application, inject `onnxruntime-web` instead. See
+[web/README.md](web/README.md) for the static demo and local build instructions.
+
+## Model and evaluation
+
+The released model uses two bidirectional LSTM layers with summed directions,
+400-dimensional states, three prediction heads, and 128-character inference
+windows with 64-character overlap. Training is ordinary supervised labeling
+with Adam and exponential moving averages; no linguistic rules or dictionaries
+are added to predictions.
+
+| Corrected test gold, 110 documents | Word accuracy |
+|---|---:|
+| Original v1 model | 89.70% |
+| Previous research candidate | 90.09% |
+| **Released v2 model** | **90.32%** |
+
+The gain over v1 is +0.62 percentage points (95% paired bootstrap interval
++0.20 to +1.05); the gain over the previous candidate is inconclusive. This is a
+previously observed benchmark with model-assisted gold review. Excluding two
+known training overlaps preserves that conclusion. See [RESEARCH.md](RESEARCH.md)
+for all metrics, original-gold comparisons, provenance, limitations and timings.
+
+[CORPUS_QUALITY.md](CORPUS_QUALITY.md) documents the mark-only corrections,
+immutable-letter annotation procedure and four stories excluded from training.
+
+## Development and training
+
+```sh
+git clone --recurse-submodules https://github.com/elazarg/nakdimon.git
+cd nakdimon
+uv sync --locked --package nakdimon-train --extra cpu --extra dev
+uv run --no-sync python -m pytest packages/nakdimon/tests packages/nakdimon-train/tests -q
+cd packages/nakdimon-js
+npm ci
+npm test
+```
+
+Use `--extra cuda` instead of `--extra cpu` for the NVIDIA training environment.
+[The training guide](packages/nakdimon-train/README.md) describes the released
+recurrent recipe and keeps the experimental Transformer baseline separate.
+[DESIGN.md](DESIGN.md) describes the released architecture and runtime contracts.
+Qamats qatan remains folded to qamats until separately reviewed labels exist.
+
+| Path | Purpose |
+|---|---|
+| `packages/nakdimon` | Python runtime and bundled model |
+| `packages/nakdimon-js` | TypeScript runtime |
+| `packages/nakdimon-train` | PyTorch training, export, data tools and metrics |
+| `spec` | Shared text specification, golden vectors and v1 compatibility fixture |
+| `hebrew_diacritized` | Versioned corpus submodule |
+| `research` | Correction tools and committed experimental results |
+| `web` | Static browser demo |
 
 ## Citation
-```
+
+```bibtex
 @inproceedings{gershuni2022restoring,
   title={Restoring Hebrew Diacritics Without a Dictionary},
   author={Gershuni, Elazar and Pinter, Yuval},
@@ -87,4 +135,3 @@ See the file `ablation.py` for the list of available ablation parameters.
   year={2022}
 }
 ```
-> Gershuni, Elazar, and Yuval Pinter. "Restoring Hebrew Diacritics Without a Dictionary." Findings of the Association for Computational Linguistics: NAACL 2022. 2022.

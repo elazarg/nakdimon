@@ -11,3 +11,11 @@ wandb
 cert
 venv/
 nakdimon.egg*
+.venv/
+*.egg-info/
+packages/*/build/
+
+# Local distribution verification
+/dist/
+/release-assets/
+/.wheel-env/

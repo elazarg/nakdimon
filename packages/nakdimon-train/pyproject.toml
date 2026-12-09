@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nakdimon-train"
+version = "2.0.0"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Elazar Gershuni", email = "elazarg@gmail.com" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+]
+description = "Training, export, and data pipeline for Nakdimon v2"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.1",
+    "requests>=2.32",
+    "nakdimon>=2.0.0,<3",
+    "onnx>=1.17",
+    "onnxscript>=0.2",
+    "onnxruntime>=1.20",
+]
+
+[project.urls]
+Homepage = "https://github.com/elazarg/nakdimon"
+Documentation = "https://github.com/elazarg/nakdimon#readme"
+"Bug Tracker" = "https://github.com/elazarg/nakdimon/issues"
+
+[project.optional-dependencies]
+cpu = ["torch>=2.9"]
+cuda = ["torch>=2.9; sys_platform == 'win32' or sys_platform == 'linux'"]
+tracking = ["wandb>=0.19"]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[tool.uv]
+conflicts = [[{ extra = "cpu" }, { extra = "cuda" }]]
+
+[tool.uv.sources]
+nakdimon = { workspace = true }
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu126", extra = "cuda", marker = "sys_platform == 'win32' or sys_platform == 'linux'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
