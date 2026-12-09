@@ -61,15 +61,28 @@ def write_model_card(
 
 def main(checkpoint: str, out: str) -> None:
     state = torch.load(checkpoint, map_location="cpu", weights_only=True)
-    cfg = ModelConfig(**state["config"]) if "config" in state else ModelConfig()
-    model = NakdimonV2(cfg)
+    if state.get("config", {}).get("architecture") == "bilstm":
+        from nakdimon_train.recurrent import NakdimonRecurrent, RecurrentConfig, export_recurrent_onnx
+
+        cfg = RecurrentConfig(**state["config"])
+        model = NakdimonRecurrent(cfg)
+        exporter = export_recurrent_onnx
+    else:
+        cfg = ModelConfig(**state["config"]) if "config" in state else ModelConfig()
+        model = NakdimonV2(cfg)
+        exporter = export_onnx
     model.load_state_dict(state.get("model", state))
     out_path = Path(out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    export_onnx(model, out_path)
-    window = state.get("train_config", {}).get("window", cfg.max_context)
-    write_model_card(out_path, cfg, window=window, overlap=min(128, window // 8),
-                     train_run=state.get("run_name"))
+    exporter(model, out_path)
+    inference = state.get("inference", {})
+    experiment = state.get("experiment", {})
+    train_window = state.get("train_config", {}).get("window", cfg.max_context)
+    window = inference.get("window", experiment.get("validation_window", train_window))
+    overlap = inference.get("overlap", experiment.get("validation_overlap", min(128, window // 8)))
+    write_model_card(
+        out_path, cfg, window=window, overlap=overlap, train_run=state.get("run_name", experiment.get("name"))
+    )
     print(f"wrote {out_path} + model card")
 
 

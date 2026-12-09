@@ -106,8 +106,8 @@ Same interface (char ids in; N/D/S logits out), new body:
 
 - **Conv stem + pre-norm Transformer encoder with RoPE.** Embedding (d≈320) →
   two depthwise-separable conv blocks (kernel 5; local n-gram bias) → 6 encoder
-  layers (4 heads, GELU, pre-norm, RoPE) → three linear heads. ≈6–7M params vs.
-  v1's ≈10M BiLSTM stack.
+  layers (4 heads, GELU, pre-norm, RoPE) → three linear heads. 6.39M params vs.
+  v1's 5.31M BiLSTM stack (verified against the released weights).
 - Why not keep the BiLSTM: poor int8 quantization, weak ORT-Web kernels, no
   parallel scan, hard context ceiling. Why not SSM/Mamba: bidirectionality needs
   two passes and ORT-Web op coverage is the one risk this project cannot take.
