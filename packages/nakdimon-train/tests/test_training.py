@@ -16,6 +16,7 @@ def tiny_corpus(tmp_path):
     path = tmp_path / "corpus.txt"
     path.write_text("שָׁלוֹם עוֹלָם. אֲנִי כּוֹתֵב עִבְרִית. " * 3, encoding="utf-8")
     return training.TrainConfig(
+        recipe="mixture",
         steps=4, batch_size=4, micro_batch_size=2, eval_batch_size=2,
         window=16, warmup_steps=1, checkpoint_every=2, eval_every=0,
         device="cpu", corpus_groups={"modern": (str(path),)}, validation_path=str(path),
@@ -84,3 +85,41 @@ def test_train_export_dynamic_parity(tiny_corpus, tmp_path):
     assert card["window"] == tiny_corpus.window
     assert card["overlap"] < card["window"]
     assert not out.with_suffix(".onnx.data").exists()
+
+
+def test_phased_sampler_visits_every_window_once(monkeypatch):
+    groups = {
+        "premodern": {"letters": np.arange(1, 6)[:, None]},
+        "automatic": {"letters": np.arange(11, 18)[:, None]},
+        "modern": {"letters": np.arange(21, 24)[:, None]},
+    }
+    monkeypatch.setattr(training.corpus, "encode_corpus", lambda paths, *_: groups[paths[0]])
+    cfg = training.TrainConfig(batch_size=4, corpus_groups={k: (k,) for k in groups})
+    sampler = training.PhasedCorpus(cfg, None)
+    assert sampler.total_steps == 2 + 2 * 2 + 3
+    assert sampler.total_positions == 5 + 2 * 7 + 3 * 3
+    for name, _, start, end in sampler.epochs:
+        seen = np.concatenate([sampler.batch_for_step(s)["letters"][:, 0] for s in range(start, end)])
+        np.testing.assert_array_equal(np.sort(seen), groups[name]["letters"][:, 0])
+    restarted = training.PhasedCorpus(cfg, None)
+    np.testing.assert_array_equal(restarted.batch_for_step(5)["letters"], sampler.batch_for_step(5)["letters"])
+
+
+def test_phased_training_resume(tiny_corpus, tmp_path, monkeypatch):
+    cfg = replace(tiny_corpus, recipe="v1", steps=None, phase_epochs={"modern": 2})
+    full = training.train(cfg, TINY)
+    path = tmp_path / "phased.pt"
+    save = training.save_checkpoint
+
+    def interrupt(*args, **kwargs):
+        save(*args, **kwargs)
+        if kwargs.get("step") == 2:
+            raise InterruptedError
+
+    monkeypatch.setattr(training, "save_checkpoint", interrupt)
+    with pytest.raises(InterruptedError):
+        training.train(cfg, TINY, out_path=str(path))
+    monkeypatch.setattr(training, "save_checkpoint", save)
+    resumed = training.train(cfg, resume=str(path))
+    for key, expected in full.state_dict().items():
+        torch.testing.assert_close(resumed.state_dict()[key], expected, rtol=0, atol=0)

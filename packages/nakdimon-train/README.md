@@ -30,19 +30,27 @@ First exercise the training path with a small model and corpus:
 uv run --no-sync python -m nakdimon_train.train --smoke --device cuda --steps 20 --out models/smoke.pt
 ```
 
-The full recipe uses 30,000 optimizer steps, an effective batch of 64 and
-1,024-character windows. `--micro-batch-size` splits each batch into smaller
-GPU allocations without changing the token-weighted loss. Start conservatively
-on a 6 GB GPU and measure memory and throughput before a long run:
+The default baseline matches v1's corpus exposure: one premodern epoch, two
+automatic epochs and three modern epochs, using 80-character windows and batches
+of 128. Each epoch visits every window once in a seeded shuffle, including its
+final partial batch. The update count is derived from the actual corpus sizes.
+Validation is held out. Start here and evaluate before increasing the budget:
 
 ```sh
-uv run --no-sync python -m nakdimon_train.train --device cuda --micro-batch-size 2 --eval-batch-size 2 --checkpoint-every 100 --log-every 10 --out models/v2-gpu.pt
+uv run --no-sync python -m nakdimon_train.train --device cuda --eval-batch-size 64 --checkpoint-every 200 --log-every 50 --out models/v2-gpu.pt
 ```
 
-The last 15% of steps use only the modern group. This recipe uses the existing
-premodern, automatically dotted and modern corpora; additional undotted-data
+The full v2 architecture is retained. This recipe uses the existing premodern,
+automatically dotted and modern corpora; additional undotted-data
 pretraining and teacher labeling are separate stages, not prerequisites for
 this baseline. Qamats qatan remains folded until reviewed labels are available.
+
+For a separate mixture experiment, explicitly select `--recipe mixture --steps N`;
+that sampler uses replacement and spends its last 15% of updates on modern data.
+Longer `--window` settings increase attention cost. Benchmark and choose an
+exposure budget before launching them; 30,000 updates at length 1,024 is about
+two billion character positions and is not a comparable v1 baseline.
+`--micro-batch-size` can reduce GPU memory while preserving the effective batch.
 
 Checkpoints are replaced atomically and include the optimizer, learning-rate
 schedule, completed step and random states. Resume after an interruption with:
