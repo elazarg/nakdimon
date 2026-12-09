@@ -21,9 +21,9 @@ def main():
         shutil.copyfile(data / name, out / name)
     shutil.copyfile(ROOT / "research/results/20261210-corrected-corpus.json", out / "research-results.json")
     web = ROOT / "web"
-    files = [p for p in web.iterdir() if p.is_file() and p.suffix in {".html", ".js", ".css", ".onnx", ".json", ".png", ".ico", ".svg", ".webmanifest", ".txt"}]
+    files = [p for p in web.iterdir() if p.is_file() and (p.name == "serve.py" or p.suffix in {".html", ".js", ".css", ".onnx", ".json", ".png", ".ico", ".svg", ".webmanifest", ".txt"})]
     files += [p for folder in ("lib", "ort") for p in (web / folder).rglob("*") if p.is_file()]
-    if not (web / "lib/index.js").is_file() or not (web / "Nakdimon.onnx.json").is_file() or not (web / "ort/ort.min.js").is_file():
+    if not (web / "lib/index.js").is_file() or not (web / "Nakdimon.onnx.json").is_file() or not (web / "ort/ort.wasm.min.js").is_file() or not (web / "serve.py").is_file():
         raise ValueError("build the static web distribution first")
     with zipfile.ZipFile(out / f"nakdimon-web-{version}.zip", "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for file in sorted(files):
