@@ -230,9 +230,29 @@ def fit(
 
 
 def main():
+    global OUT
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--plan", choices=["finetune", "lstm", "transformer", "continuation"], default="finetune")
+    parser.add_argument("--out", type=Path, default=OUT, help="research directory containing split-audit.json")
     args = parser.parse_args()
+    OUT = args.out.resolve()
+    names = {
+        "finetune": ["ft-0.0001", "ft-0.0003", "ft-0.001"],
+        "lstm": ["lstm-reset"],
+        "transformer": ["transformer-reset"],
+        "continuation": ["lstm-long"],
+    }[args.plan]
+    existing = [
+        path
+        for name in names
+        for path in [OUT / f"{name}.json", *OUT.glob(f"{name}-*.pt")]
+        if path.exists()
+    ]
+    if args.plan == "finetune" and (OUT / "baseline-clean.json").exists():
+        existing.append(OUT / "baseline-clean.json")
+    if existing:
+        parser.error(f"plan outputs already exist; use a new --out directory: {existing[0]}")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     torch.set_num_threads(4)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -240,8 +260,8 @@ def main():
     if args.plan == "continuation":
         from nakdimon_train.recurrent import NakdimonRecurrent, RecurrentConfig
 
-        parent = "models/research/lstm-reset-best.pt"
-        state = torch.load(ROOT / parent, map_location="cpu", weights_only=True)
+        parent = OUT / "lstm-reset-best.pt"
+        state = torch.load(parent, map_location="cpu", weights_only=True)
         model = NakdimonRecurrent(RecurrentConfig(**state["config"]))
         model.load_state_dict(state["model"])
         fit(
@@ -255,7 +275,7 @@ def main():
             first_triangle=False,
             validation_window=128,
             validation_overlap=64,
-            parent_checkpoint=parent,
+            parent_checkpoint=str(parent),
         )
     elif args.plan == "finetune":
         state = torch.load(ROOT / "models/runs/20261209-v1-budget/model.pt", map_location="cpu", weights_only=True)

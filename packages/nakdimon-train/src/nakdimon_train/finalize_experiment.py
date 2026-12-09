@@ -12,6 +12,7 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import subprocess
 
 import numpy as np
 import onnxruntime as ort
@@ -42,7 +43,88 @@ def session(path):
     return ort.InferenceSession(str(path), sess_options=options, providers=["CPUExecutionProvider"])
 
 
-def freeze(checkpoint, out, window, overlap):
+def tree_hashes(root):
+    """Bind the complete relative file set as well as every file's contents."""
+    root = Path(root)
+    if not root.is_dir():
+        raise ValueError(f"missing input directory: {root}")
+    hashes = {p.relative_to(root).as_posix(): digest(p) for p in sorted(root.rglob("*")) if p.is_file()}
+    if not hashes:
+        raise ValueError(f"empty input directory: {root}")
+    return hashes
+
+
+def corpus_snapshot():
+    root = Path("hebrew_diacritized")
+    return {
+        "revision": subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip(),
+        "working_tree_dirty": bool(subprocess.check_output(
+            ["git", "-C", str(root), "status", "--porcelain"], text=True).strip()),
+        "txt_sha256": {p.relative_to(root).as_posix(): digest(p) for p in sorted(root.rglob("*.txt"))},
+    }
+
+
+def freeze_benchmark_inputs(out, expected_dir, prior_model=None):
+    """Snapshot gold and an optional prior candidate before any benchmark scoring."""
+    expected_dir = Path(expected_dir)
+    gold = {"source_dir": str(expected_dir), "sha256": tree_hashes(expected_dir)}
+    frozen_gold = out / "frozen-gold"
+    if frozen_gold.exists():
+        raise ValueError("frozen gold already exists; use a fresh output directory")
+    shutil.copytree(expected_dir, frozen_gold)
+    if tree_hashes(frozen_gold) != gold["sha256"] or tree_hashes(expected_dir) != gold["sha256"]:
+        raise ValueError("gold changed during snapshot")
+    prior = None
+    if prior_model is not None:
+        prior_model = Path(prior_model)
+        destination = out / "PreviousCandidate.onnx"
+        source_hash = digest(prior_model)
+        source_card = prior_model.with_suffix(".onnx.json")
+        card_hash = digest(source_card) if source_card.exists() else None
+        shutil.copyfile(prior_model, destination)
+        if source_card.exists():
+            shutil.copyfile(source_card, destination.with_suffix(".onnx.json"))
+        prior = {"source_path": str(prior_model), "filename": destination.name,
+                 "sha256": source_hash, "card_sha256": card_hash}
+        if digest(destination) != source_hash or digest(prior_model) != source_hash:
+            raise ValueError("prior candidate changed during snapshot")
+        if card_hash is not None and (digest(destination.with_suffix(".onnx.json")) != card_hash
+                                      or digest(source_card) != card_hash):
+            raise ValueError("prior candidate card changed during snapshot")
+    return gold, prior
+
+
+def verified_benchmark_inputs(out, receipt, expected_dir=None):
+    """Reject changed file sets, gold bytes or prior model/card before inference."""
+    gold = receipt.get("benchmark_input")
+    if gold is None:  # Historical receipts predate frozen gold.
+        if expected_dir is not None:
+            raise ValueError("legacy receipt cannot override unfrozen benchmark gold")
+        gold_root = Path("tests/new/expected")
+    else:
+        gold_root = out / "frozen-gold"
+        if tree_hashes(gold_root) != gold["sha256"]:
+            raise ValueError("frozen benchmark gold changed")
+        if expected_dir is not None and tree_hashes(expected_dir) != gold["sha256"]:
+            raise ValueError("requested benchmark gold differs from frozen gold")
+    models = {}
+    prior = receipt.get("prior_model")
+    if prior is not None:
+        path = out / prior["filename"]
+        card = path.with_suffix(".onnx.json")
+        if digest(path) != prior["sha256"]:
+            raise ValueError("frozen prior candidate changed")
+        if (digest(card) if card.exists() else None) != prior["card_sha256"]:
+            raise ValueError("frozen prior candidate card changed")
+        models["PreviousCandidate"] = path
+    return gold_root, models
+
+
+def freeze(checkpoint, out, window, overlap, *, selection_dir=Path("models/research"),
+           expected_dir=Path("tests/new/expected"), prior_model=None):
+    selection_dir = Path(selection_dir)
+    if not selection_dir.is_dir() or not any(selection_dir.glob("*.json")):
+        raise ValueError("selection directory must contain validation/selection JSON evidence")
     out.mkdir(parents=True, exist_ok=True)
     if (out / "frozen.json").exists():
         raise ValueError("selection already frozen; use a new output directory")
@@ -59,6 +141,7 @@ def freeze(checkpoint, out, window, overlap):
         model = NakdimonV2(cfg)
     model.load_state_dict(state["model"])
     model.eval()
+    gold, prior = freeze_benchmark_inputs(out, expected_dir, prior_model)
     selection = {
         "frozen_at_utc": datetime.now(timezone.utc).isoformat(),
         "selected_checkpoint": str(checkpoint),
@@ -67,7 +150,10 @@ def freeze(checkpoint, out, window, overlap):
         "experiment": state["experiment"],
         "inference": {"window": window, "overlap": overlap},
         "parameters": n_parameters(model),
-        "selection_inputs": {str(p): digest(p) for p in sorted(Path("models/research").glob("*.json"))},
+        "selection_inputs": {str(p): digest(p) for p in sorted(selection_dir.glob("*.json"))},
+        "benchmark_input": gold,
+        "prior_model": prior,
+        "corpus_snapshot": corpus_snapshot(),
         "source_sha256": {
             str(p): digest(p)
             for p in sorted(
@@ -129,7 +215,7 @@ def freeze(checkpoint, out, window, overlap):
     print(json.dumps({"frozen": str(out), "parameters": n_parameters(model), "parity": parity}), flush=True)
 
 
-def benchmark(out):
+def benchmark(out, *, expected_dir=None):
     receipt = json.loads((out / "frozen.json").read_text(encoding="utf-8"))
     verification = json.loads((out / "export-verification.json").read_text(encoding="utf-8"))
     if digest(out / "model.pt") != receipt["checkpoint_sha256"]:
@@ -155,11 +241,17 @@ def benchmark(out):
         raise ValueError("frozen inference settings changed")
     if (out / "metrics.json").exists():
         raise ValueError("benchmark already scored")
+    gold_root, prior_models = verified_benchmark_inputs(out, receipt, expected_dir)
+    if "corpus_snapshot" in receipt and corpus_snapshot() != receipt["corpus_snapshot"]:
+        raise ValueError("corpus changed since freezing (including evaluation vocabulary)")
     root = out / "benchmark"
-    shutil.copytree("tests/new/expected", root / "expected", dirs_exist_ok=True)
+    if root.exists():
+        raise ValueError("benchmark directory already exists; do not mix stale predictions")
+    shutil.copytree(gold_root, root / "expected")
     models = {
         "ReferenceV1": Path("packages/nakdimon/src/nakdimon/data/Nakdimon.onnx"),
         "Candidate": out / "NakdimonV2.onnx",
+        **prior_models,
     }
     paths = sorted(p for p in (root / "expected").rglob("*") if p.is_file())
     for name, path in models.items():
@@ -181,6 +273,9 @@ def benchmark(out):
     metrics = evaluate(root, list(models), DEFAULT_VOCABULARY_PATHS)
     comparison = compare_systems(root, "ReferenceV1", "Candidate")
     write_json(out / "comparison.json", comparison)
+    if prior_models:
+        previous_comparison = compare_systems(root, "PreviousCandidate", "Candidate")
+        write_json(out / "comparison-previous.json", previous_comparison)
     write_json(out / "metrics.json", metrics)
     write_json(
         out / "benchmark-provenance.json",
@@ -188,6 +283,8 @@ def benchmark(out):
             "completed_at_utc": datetime.now(timezone.utc).isoformat(),
             "model_sha256": {name: digest(path) for name, path in models.items()},
             "expected_sha256": {str(p.relative_to(root / "expected")): digest(p) for p in paths},
+            "expected_source": receipt.get("benchmark_input", {}).get("source_dir", "tests/new/expected"),
+            "corpus_revision": receipt.get("corpus_snapshot", {}).get("revision"),
             "providers": ["CPUExecutionProvider"],
             "ort_threads": 4,
             "benchmark_previously_observed": True,
@@ -203,14 +300,22 @@ def main():
     p.add_argument("--checkpoint", type=Path)
     p.add_argument("--window", type=int, default=128)
     p.add_argument("--overlap", type=int, default=64)
+    p.add_argument("--selection-dir", type=Path, default=Path("models/research"),
+                   help="directory of validation/selection JSON evidence, used by freeze")
+    p.add_argument("--expected-dir", type=Path,
+                   help="gold snapshot at freeze (default tests/new/expected); optional equality check at benchmark")
+    p.add_argument("--prior-model", type=Path, help="prior candidate ONNX to freeze for a three-way comparison")
     a = p.parse_args()
     torch.set_num_threads(4)
     if a.action == "freeze":
         if a.checkpoint is None:
             p.error("freeze requires --checkpoint")
-        freeze(a.checkpoint, a.out, a.window, a.overlap)
+        freeze(a.checkpoint, a.out, a.window, a.overlap, selection_dir=a.selection_dir,
+               expected_dir=a.expected_dir or Path("tests/new/expected"), prior_model=a.prior_model)
     else:
-        benchmark(a.out)
+        if a.prior_model is not None:
+            p.error("--prior-model must be supplied at freeze, before any benchmark scoring")
+        benchmark(a.out, expected_dir=a.expected_dir)
 
 
 if __name__ == "__main__":

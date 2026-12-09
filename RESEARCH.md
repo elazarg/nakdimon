@@ -639,3 +639,181 @@ Across the recorded checks, 101 distinct Python tests passed, with 9 historical
 pre-NFC fixture tests skipped; all 8 JavaScript tests passed. The 101 consists of
 the original 90, 10 added provenance/cache tests and the new alignment regression
 test, rather than a claim that all checks ran in one invocation.
+
+
+## Corrected-corpus retraining plan: 2026-12-10
+
+Recorded before launching training on corpus commit
+`cb1dfa190f345679fd38b163c89e168743484086`. Preserve earlier artifacts and write
+this run to `models/research-corrected-20261210`. Rebuild content-verified caches
+from current sources, and rerun the training/validation overlap audit. The four
+quarantined stories remain outside training. No new labels, linguistic rules,
+architecture changes or teacher weights enter this training run.
+
+Train the 5,319,222-parameter recurrent model from scratch with seed 2 and the
+same six-epoch premodern/automatic/modern curriculum, optimization and raw/EMA
+selection recipe described above. Initial epoch selection uses the prior 80/10
+validation setting. Evaluate its selected incumbent at the previously established
+128/64 setting. Run exactly three continuation epochs at training window 256,
+batch 32 and modern learning rates 3e-4, 1e-4, 3e-5; evaluate at 128/64. Select
+between the continuation winner and the incumbent using corrected, overlap-audited
+validation macro WOR. Keep 128/64 fixed; no new context or hyperparameter sweep.
+
+Re-score the previous frozen research model on the corrected validation labels
+for comparison. Freeze the new candidate and export it before reading its test
+scores. Compare with both the prior frozen research model and packaged v1 on the
+same corrected 110-document corpus test gold. Also score the same predictions
+against the original `tests/new` gold, and report the pre-existing 108-document
+sensitivity subset excluding `kol/2.txt` and `kol/4.txt`, which overlap training.
+Use paired document bootstrap intervals with equal source weights as before.
+These are descriptive comparisons: the benchmark was previously observed, the
+corpus audit inspected held-out labels, and no claim of an untouched test set is
+made. One seed does not establish a causal or reproducible gain from corrections.
+
+Keep model size and runtime settings fixed. Report actual elapsed training-loop
+time, all validation candidates, corpus/cache/source hashes, export parity,
+current-gold scores and the original-gold sensitivity. Do not replace the
+packaged default merely because training finished.
+
+
+## Corrected-corpus training and test results: 2026-12-10
+
+The bounded retraining and three-way evaluation are complete. The new model
+reaches **90.3174% macro word accuracy** on corrected 110-document test gold,
+versus **90.0919%** for the previous research model and **89.7012%** for packaged
+v1. The gain over v1 persists on original gold and after removing the two known
+training overlaps. The smaller gain over the previous model is inconclusive.
+No packaged default model was replaced.
+
+Compact, committed results are in
+[`research/results/20261210-corrected-corpus.json`](research/results/20261210-corrected-corpus.json).
+Full local artifacts, predictions and provenance are under
+`models/research-corrected-20261210/`. Corpus revision is
+`cb1dfa190f345679fd38b163c89e168743484086`.
+
+### Training, selection and size
+
+All four content-verified caches were rebuilt from the corrected sources.
+Training used 1,805 documents; all four quarantined stories remained excluded.
+The overlap audit again retained 36 development documents. The recipe used
+ordinary supervised labeling with Adam and EMA, unchanged architecture and
+seed 2. No teacher weights or linguistic prediction rules were introduced.
+
+| Stage / epoch | Raw validation WOR | EMA validation WOR | Cumulative loop seconds |
+|---|---:|---:|---:|
+| Scratch 1 | 67.2014% | 67.0929% | 179.9 |
+| Scratch 2 | 84.0513% | 84.7213% | 316.3 |
+| Scratch 3 | 85.8794% | 86.0195% | 455.2 |
+| Scratch 4 | 87.2939% | 86.8686% | 505.2 |
+| Scratch 5 | 87.7383% | 87.8488% | 553.8 |
+| Scratch 6 | 87.9773% | 88.0421% | 601.1 |
+| Continuation 1 | 88.1012% | 88.2162% | 54.1 |
+| Continuation 2 | 88.1942% | 88.2507% | 106.9 |
+| Continuation 3 | 88.2561% | 88.2889% | 162.3 |
+
+Scratch rows use validation 80/10, matching the previous recipe. Its selected
+epoch-6 EMA checkpoint scores **88.1082%** when rescored at fixed 128/64.
+All continuation rows use 128/64. Continuation epoch-3 EMA wins over that
+incumbent at **88.2889%**; the previous research model scores **88.3161%** on
+the same corrected development labels. Thus this is the best checkpoint from
+the new training trajectory, not a development-confirmed improvement over
+the previous model. Weights and settings were frozen before test scoring.
+
+| Stage | Epochs | Updates | Nonpadding character exposures | Loop seconds | Process seconds |
+|---|---:|---:|---:|---:|---:|
+| Scratch | 6 | 2,812 | 28,612,561 | 601.12 | 616.25 |
+| Continuation | 3 | 657 | 5,199,615 | 162.32 | 177.53 |
+| Total | 9 | 3,469 | 33,812,176 | 763.44 | 793.78 |
+
+Training-loop time includes validation: **12 minutes 43 seconds** total.
+Process time, including startup, was **13 minutes 14 seconds**; cache preparation
+took another 84.32 seconds. The primary benchmark took 555.65 seconds, separately.
+Early training overlapped implementation tests, so these are observed wall times,
+not a controlled speed comparison. The selected trajectory has one premodern,
+two automatic and six modern passes; the previous selected artifact had four
+modern passes, although its exploration also executed six.
+
+The model retains **5,319,222 parameters** and a **21,287,770-byte ONNX** artifact,
+with inference window 128 and overlap 64. Its SHA-256 is
+`8e5a1c6793319ba2624995e9317b638f4b0a95d6caf334df64c1881de20081f5`.
+
+### Primary corrected-gold benchmark
+
+All three systems use identical frozen 110-document gold, eleven equally
+weighted sources, and the current modern-training vocabulary for OOV metrics.
+Scores below are percentages.
+
+| Metric | Released v1 | Previous research model | Corrected-corpus model |
+|---|---:|---:|---:|
+| DEC | 97.8938 | 97.9706 | 98.0260 |
+| CHA | 96.3446 | 96.4620 | 96.5550 |
+| WOR | 89.7012 | 90.0919 | 90.3174 |
+| VOC | 91.5939 | 91.6186 | 91.9377 |
+| OOV WOR | 63.4350 | 64.9456 | 64.7303 |
+| OOV VOC | 68.1124 | 68.6314 | 68.9529 |
+
+New minus v1 WOR is **+0.6162 percentage points**, with paired-bootstrap 95%
+interval **[+0.2032, +1.0481]**. New minus previous is **+0.2255 points**, interval
+**[-0.1628, +0.5911]**. These are document-bootstrap intervals conditional on the
+observed sources, not uncertainty over training seeds or model selection.
+OOV WOR is slightly lower than the previous model, so improvement is not uniform
+across all reported metrics.
+
+### Gold and overlap sensitivity
+
+The original and corrected test trees have identical runtime-cleaned undotted
+inputs. The same frozen predictions were therefore reused with verified hashes;
+no additional training, inference changes or model selection took place. The
+108-document analyses exclude exactly `kol/2.txt` and `kol/4.txt`.
+
+| Gold / documents | v1 WOR | Previous WOR | New WOR | New minus v1, 95% interval (pp) | New minus previous, 95% interval (pp) |
+|---|---:|---:|---:|---:|---:|
+| original-gold-110 | 89.7473% | 90.0681% | 90.3635% | +0.6162 [+0.2032, +1.0481] | +0.2955 [-0.1100, +0.6932] |
+| corrected-gold-108 | 89.7846% | 90.0883% | 90.2995% | +0.5149 [+0.1480, +0.8841] | +0.2113 [-0.1819, +0.5885] |
+| original-gold-108 | 89.8295% | 90.0632% | 90.3444% | +0.5149 [+0.1480, +0.8841] | +0.2812 [-0.1220, +0.6703] |
+
+The original-gold scores for v1 and the previous research model exactly reproduce
+their earlier recorded metrics. The point gain over v1 is unchanged by gold
+revision; it remains positive after the known-overlap exclusions. Every interval
+against the previous research model includes zero.
+
+This is a previously observed benchmark, and the annotation audit inspected
+held-out data using model-assisted triage. The two overlap exclusions do not
+establish source or document independence. One seed, changed labels, removed
+incomplete documents and different selected training trajectories prevent an
+isolated causal claim about the corrections. The practical conclusion is a
+usable small candidate with a consistent gain over released v1 on these checks,
+without established superiority over the prior research candidate.
+
+### Verification and use
+
+All **153 Python tests and 8 JavaScript tests passed**; nine historical pre-NFC
+fixture checks were skipped. Three dynamic-shape PyTorch/ONNX checks, including
+right padding and an all-padding row, preserved every argmax; maximum absolute
+logit error was 1.34e-5. Four Python/JavaScript examples matched byte-for-byte,
+including empty and multi-window text. Both independent audits verified selection,
+cache/source provenance, frozen model/gold hashes and paired comparisons.
+
+Use the local model together with its `.onnx.json` sidecar:
+
+```python
+from nakdimon.runtime import Diacritizer
+model = Diacritizer("models/research-corrected-20261210/final/NakdimonV2.onnx")
+print(model.diacritize("שלום עולם"))
+```
+
+For a new reproduction directory, rerun `nakdimon_train.split_audit --out
+<run>/split-audit.json`, then `nakdimon_train.experiments --plan lstm --out <run>`
+and `--plan continuation --out <run>`. As above, rescore the scratch incumbent at
+128/64 and compare it with every continuation record before choosing a checkpoint.
+Do not select using test results. Freeze with explicit `--selection-dir <run>`,
+`--expected-dir hebrew_diacritized/test_modern`, and
+`--prior-model models/research/final/NakdimonV2.onnx`. Existing plan outputs are
+refused to protect old runs. The actual launch source archives and exact commands
+are retained under the recorded run directory.
+
+After freezing, run the `finalize_experiment benchmark --out <run>/final` command,
+`node research/check_export_js.mjs <run>/final`, and
+`python -P research/corrected_corpus_sensitivity.py --final <run>/final`.
+The generalized finalizer binds gold, reference artifacts, corpus/vocabulary
+hashes and the explicit selection directory before benchmark evaluation.
