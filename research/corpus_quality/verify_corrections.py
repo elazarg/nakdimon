@@ -1,5 +1,8 @@
 """Read-only verification of the reviewed 2026-12-09 corpus corrections.
 
+This is the historical first-pass verifier, for corpus revision 28b8d99.
+After the subsequent corpus-wide pass, use verify_full_pass.py instead.
+
 Run with the repository's Python environment:
     python research/corpus_quality/verify_corrections.py [--out report.json]
 

@@ -1,6 +1,7 @@
 import pytest
 
-from nakdimon_train.data.silver import label_file
+from nakdimon_train.data.conventions import normalize_marks
+from nakdimon_train.data.silver import dicta_teacher, label_file
 
 
 @pytest.mark.parametrize("teacher_output", ["מִלִּים וְסִפּוּרִים", "מִילִּים וְסִיפּוּרִים נוֹסָפִים"])
@@ -66,3 +67,38 @@ def test_unsupported_qamats_qatan_creates_no_training_file(tmp_path):
     with pytest.raises(ValueError, match="qamats_qatan.*unsupported"):
         label_file(source, destination, lambda _: "כׇּל")
     assert not destination.exists()
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_dicta_response_shapes_keep_the_entire_selected_word(monkeypatch, legacy):
+    selected = "תִּקְ|וָוה"
+    option = [selected, 0.9] if legacy else selected
+
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return [{"word": "תקווה", "options": [option]}, {"word": ".", "options": []}]
+
+    monkeypatch.setattr("nakdimon_train.data.silver.requests.post", lambda *args, **kwargs: Response())
+    assert dicta_teacher()("תקווה.") == "תִּקְוָוה."
+
+
+@pytest.mark.parametrize("text", ["תִּקְוָוה", "שְׁלֵוָוה", "חַוָּוה"])
+def test_full_spelling_consonantal_vav_keeps_its_vowel(text):
+    assert normalize_marks(text) == text
+    assert normalize_marks(text, legacy_vowel_rewrites=True) != text
+
+
+def test_malformed_dicta_option_is_rejected(monkeypatch):
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return [{"word": "תקווה", "options": [{"text": "תִּקְוָוה"}]}]
+
+    monkeypatch.setattr("nakdimon_train.data.silver.requests.post", lambda *args, **kwargs: Response())
+    with pytest.raises(ValueError, match="Malformed Dicta first option"):
+        dicta_teacher()("תקווה")

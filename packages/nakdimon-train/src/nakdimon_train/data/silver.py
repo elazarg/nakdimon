@@ -27,6 +27,25 @@ Teacher = Callable[[str], str]
 DICTA_URL = "https://nakdan-2-0.loadbalancer.dicta.org.il/api"
 
 
+def _dicta_word(item: dict) -> str:
+    """Accept current string options and legacy [text, metadata] options."""
+    if not isinstance(item, dict) or not isinstance(item.get("word"), str):
+        raise ValueError("Malformed Dicta word record")
+    options = item.get("options")
+    if options is None:
+        return item["word"]
+    if not isinstance(options, list):
+        raise ValueError("Malformed Dicta options")
+    if not options:
+        return item["word"]
+    chosen = options[0]
+    if isinstance(chosen, list) and chosen:
+        chosen = chosen[0]
+    if not isinstance(chosen, str) or not chosen:
+        raise ValueError("Malformed Dicta first option")
+    return chosen
+
+
 def dicta_teacher(genre: str = "modern", *, keep_qamats_qatan: bool = False, timeout: float = 60.0) -> Teacher:
     def teach(text: str) -> str:
         payload = {
@@ -43,7 +62,10 @@ def dicta_teacher(genre: str = "modern", *, keep_qamats_qatan: bool = False, tim
             DICTA_URL, json=payload, headers={"content-type": "text/plain;charset=UTF-8"}, timeout=timeout
         )
         r.raise_for_status()
-        words = [k["options"][0][0] if k.get("options") else k["word"] for k in r.json()]
+        response = r.json()
+        if not isinstance(response, list):
+            raise ValueError("Malformed Dicta response: expected word records")
+        words = [_dicta_word(item) for item in response]
         return normalize_marks("".join(words), keep_qamats_qatan=keep_qamats_qatan)
 
     return teach

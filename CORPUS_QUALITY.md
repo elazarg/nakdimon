@@ -1,9 +1,99 @@
 # Corpus correction without respelling
 
-This pass, dated 2026-12-09, separates three questions: whether an LLM changes
-full spelling when asked for niqqud; how to prevent that mechanically; and which
-existing corpus labels have enough evidence to correct. No new model was trained
-on the corrected corpus during this pass, so no accuracy improvement is claimed.
+This record covers the initial diagnostic/bounded pass on 2026-12-09 and the
+corpus-wide correction pass on 2026-12-10. No new model was trained on these
+corrections, so no accuracy improvement is claimed. The earlier 490 corrections
+are separate from the new counts below.
+
+## Full corpus pass: 2026-12-10
+
+Corrected corpus revision: `cb1dfa190f345679fd38b163c89e168743484086`.
+
+The pass scanned **all 2,033 TXT documents**, containing **4,073,317 Hebrew word
+occurrences** and 16,680,634 Hebrew letters. It includes training, validation,
+test, historical/unused sources, and the four quarantined stories. All 8,533
+frequency-triage group headers were screened; selected occurrences received
+contextual review. The GPU scored every document in approximately 7.1 minutes.
+Its 222,019 high-confidence disagreement candidates are prioritization evidence,
+not gold: historical Hebrew frequently disagrees with this modern-trained model.
+
+**15,275 exact-span corrections were applied across 671 documents**, relative
+to corpus revision `28b8d99f3cd0ed245140dd487af3bb1f7ad6fc92`:
+
+| Corpus role | Changed spans | Changed documents |
+|---|---:|---:|
+| Modern training | 97 | 59 |
+| Premodern training | 1,983 | 182 |
+| Automatic-source training | 1,113 | 397 |
+| Validation | 54 | 12 |
+| Corpus test | 3 | 3 |
+| Other sources outside current training | 711 | 14 |
+| Quarantined stories | 11,314 | 4 |
+| **Total** | **15,275** | **671** |
+
+The quarantined-story changes include **11,223 newly annotated bare word
+occurrences**, 90 corrections to existing annotations, and one partially
+annotated metadata token. All four stories were read in context. Of the original
+11,324 bare tokens, 82 are legitimate fragments (mostly apostrophe-split names)
+and 19 remain explicitly unresolved. The files remain quarantined because of
+those ambiguities and source defects; no guessed labels are silently promoted
+into training. Three initially withheld names were resolved from the original
+pointed Hebrew source in a separate adjudication addendum.
+
+The pass also repaired **1,035 doubled-vav cases** traced to the old preprocessing
+behavior. These include forms of כוונה, צוואר, תקווה, שלווה, ציווה and להיוולד.
+The process used reviewed lexemes and inflections, with contextual exceptions;
+it did not invert every matching string. Valid plural holam forms, proper names,
+and ambiguous cases were retained. This count overlaps the table rather than
+adding to it.
+
+Two annotation-pipeline defects were fixed: current Dicta string options were
+being indexed as legacy nested options, truncating a word to its first character;
+and broad qamats/vav rewrites could change pronunciation while preserving every
+letter. The response reader now accepts both supported shapes. Those broad vowel
+rewrites are disabled by default and remain available only through the explicit
+`legacy_vowel_rewrites=True` reproduction option.
+
+Every accepted edit has a source hash, exact offsets, target and review reason.
+Review depth is recorded honestly: contextual first review, independent grouped
+or occurrence review, and narrowly scoped pipeline restoration are distinguished.
+The 223 teacher overrides and 11 manual additions received independent contextual
+review; all 90 annotated-tail changes received a second contextual review.
+Other accepted teacher suggestions had one contextual review. Neither agent
+agreement nor structural validation certifies expert-human gold throughout the
+corpus. Biblical Jerusalem notation, valid older forms, and uncertain corrections
+were preserved. The model's entire disagreement queue was **not** manually read.
+
+Durable evidence is in [`qa/2026-12-10-full`](hebrew_diacritized/qa/2026-12-10-full):
+the full baseline inventory, accepted manifest, compressed exact proposal/review
+artifacts, all 44 cached teacher responses, model provenance and document coverage,
+unresolved dispositions, and verification. Reversing the accepted patches must
+recover every baseline file's raw SHA-256; letters, punctuation, spaces, line
+endings and non-task marks remain unchanged. Corrected spans must agree between
+the v1/v2 parsers and corrected documents must encode through the current reader.
+
+**Held-out gold changed in 15 documents (57 spans).** The other 135 held-out
+documents remain unchanged. Future evaluations must record this new corpus
+revision and rebuild encoded caches; old and new scores are not measurements
+against identical gold labels. No model architecture or linguistic training rules
+were added.
+
+Verification passed for all 2,033 documents and all 15,275 corrected spans;
+all 671 changed documents encoded successfully. All 38 compressed review artifacts
+and 44 cached teacher artifacts passed their recorded hashes. The targeted data,
+split-audit and provenance suite passed **53 tests**, and Ruff's F checks passed.
+The final structural audit decreased from 881 to 717 flags. All remaining flags
+match the baseline after accounting for patch offsets; none were introduced by
+this pass. They include 632 Biblical Jerusalem notation flags, 78 retained
+final-letter vowel forms/source defects, six marks separated from their intended
+letters in unused sources, and one hashtag metadata line.
+The corpus diff flags trailing whitespace on 197 changed lines; the raw-byte
+reversal and immutable-text checks establish that this whitespace is inherited
+unchanged from the source, so it was deliberately preserved.
+
+The sections below document the original diagnostic and bounded first pass;
+their unchanged-held-out and intact-quarantine claims describe that earlier
+revision, not the subsequent full pass.
 
 ## Controlled generation diagnostic
 
@@ -165,7 +255,7 @@ From the repository root with the project environment installed:
 
 ```powershell
 .venv\Scripts\python.exe -X utf8 research/corpus_quality/score_probes.py
-.venv\Scripts\python.exe -X utf8 research/corpus_quality/verify_corrections.py
+.venv\Scripts\python.exe -X utf8 research/corpus_quality/verify_full_pass.py
 .venv\Scripts\python.exe -m nakdimon_train.data.audit --root hebrew_diacritized --out models/corpus-audit/new-audit
 .venv\Scripts\python.exe -m pytest --noconftest packages/nakdimon-train/tests/test_annotations.py packages/nakdimon-train/tests/test_silver.py packages/nakdimon-train/tests/test_training.py packages/nakdimon-train/tests/test_research_provenance.py -q
 ```
@@ -180,7 +270,8 @@ original-hash check.
 Replay also requires the original raw working-file bytes and line endings;
 Git's newline conversion can make a checkout of the same commit differ. The
 writer fails its hash check in that case instead of guessing new offsets.
-The read-only correction verifier uses the compact original path/role/hash
-inventory in `hebrew_diacritized/qa/2026-12-09/original-files.json`, without
-depending on local caches or the application journal. It uses the same raw-byte
-contract and therefore also intentionally rejects a newline-converted checkout.
+The current read-only verifier uses `qa/2026-12-10-full/original-files.json` and
+the archived evidence without depending on local caches or the application
+journal. The historical `verify_corrections.py` is for corpus revision `28b8d99`
+and the first-pass `qa/2026-12-09` inventory. Both intentionally reject a checkout
+whose newline conversion changes the recorded raw-byte contract.

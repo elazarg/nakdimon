@@ -8,9 +8,10 @@ into the corpus convention, and tokens that would require changing the letter
 sequence are REJECTED, never repaired: silver data with silent respellings is
 worse than less silver data.
 
-These are the mark-level rewrites v1 applied ad-hoc inside its Dicta fetcher,
-promoted to a single named, testable transform shared by the silver pipeline,
-the qamats-qatan relabeler, and external-system evaluation.
+This transform is shared by the silver pipeline, qamats-qatan relabeler and
+external-system evaluation. The old broad qamats/vav vowel rewrites are available
+only as an explicit historical-reproduction option: they can corrupt perfectly
+valid consonantal vavs even when the letter sequence stays unchanged.
 """
 
 from __future__ import annotations
@@ -32,11 +33,14 @@ VAV = "ו"
 _KAMATZ_VAV_BEFORE_LETTER = re.compile(QAMATS + VAV + "(?=[א-ת])")
 
 
-def normalize_marks(text: str, *, keep_qamats_qatan: bool = False) -> str:
+def normalize_marks(text: str, *, keep_qamats_qatan: bool = False, legacy_vowel_rewrites: bool = False) -> str:
     """Project teacher mark conventions onto the corpus convention.
 
-    Preserves the letter sequence by construction: every rewrite either drops
-    marks or moves them between adjacent chars.
+    Preserves the letter sequence. Broad historical qamats/vav rewrites are
+    disabled by default: they corrupt consonantal full-spelling vavs, for example
+    תקווה and שלווה. Opt in only to reproduce an older preprocessing run, not
+    to create new training labels. A spelling-preserving change can still alter
+    pronunciation, so it is not justified by alignment alone.
     """
     res = text.replace("|", "")
     res = res.replace(QUBUTS + VAV + METEG, VAV + DAGESH)  # shuruk written as u-vav
@@ -44,8 +48,9 @@ def normalize_marks(text: str, *, keep_qamats_qatan: bool = False) -> str:
     if not keep_qamats_qatan:
         res = res.replace(QAMATS_QATAN, QAMATS)
     res = res.replace(METEG, "")
-    res = _KAMATZ_VAV_BEFORE_LETTER.sub(VAV + HOLAM, res)
-    res = res.replace(HATAF_QAMATS + VAV, VAV + HOLAM)
+    if legacy_vowel_rewrites:
+        res = _KAMATZ_VAV_BEFORE_LETTER.sub(VAV + HOLAM, res)
+        res = res.replace(HATAF_QAMATS + VAV, VAV + HOLAM)
     res = res.replace(DAGESH + DAGESH, DAGESH)
     res = res.replace(MAQAF, "-")
     return res
