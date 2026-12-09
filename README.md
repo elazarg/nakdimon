@@ -52,6 +52,10 @@ Output convention: full-script (ktiv male) diacritics layered on the input
 letters as written, emitted in NFC canonical mark order; `remove_niqqud(output)`
 round-trips the input. Runtimes parse marks in any order.
 
+Corpus corrections use immutable letters and reviewed mark-only patches. See
+`CORPUS_QUALITY.md` for the LLM spelling experiment, corpus audit, correction
+protocol and quarantined incomplete annotations.
+
 ## Train / evaluate (research)
 
 ```

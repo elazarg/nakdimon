@@ -19,6 +19,7 @@ from pathlib import Path
 import requests
 
 from nakdimon import hebrew
+from nakdimon_train.data.annotations import MUTABLE_MARKS, validate_marks
 from nakdimon_train.data.conventions import normalize_marks, project_text
 
 Teacher = Callable[[str], str]
@@ -50,11 +51,26 @@ def dicta_teacher(genre: str = "modern", *, keep_qamats_qatan: bool = False, tim
 
 def label_file(path: Path, out_path: Path, teacher: Teacher) -> tuple[int, int]:
     """Teacher-label one undotted file; returns (kept, rejected) token counts.
-    The projected text always satisfies the alignment contract, so a partially
-    rejected document is still usable training data (rejected tokens stay bare)."""
+    Reject the entire document if the teacher changes any token's letters.
+    Bare fallback tokens cannot be stored as labels: the corpus encoder treats
+    their absent marks as supervised absence, not as missing annotation.
+    Entirely unannotated Hebrew is also rejected conservatively, including
+    acronym-only samples; aligned partial omissions still need quality review.
+    Validation happens before creating or replacing the destination.
+    """
     text = " ".join(path.read_text(encoding="utf-8").split())
     undotted = hebrew.remove_niqqud(hebrew.clean_text(text))
     projected, kept, rejected = project_text(undotted, teacher(undotted))
+    if rejected:
+        raise ValueError(
+            f"Teacher respelled or misaligned {rejected} token(s) in {path}; "
+            "document rejected before writing training labels"
+        )
+    validate_marks(projected)
+    if any("א" <= char <= "ת" for char in projected) and not any(
+        char in MUTABLE_MARKS - {hebrew.RAFE} for char in projected
+    ):
+        raise ValueError(f"Teacher supplied no niqqud for Hebrew in {path}; document rejected before writing labels")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(projected + "\n", encoding="utf-8")
     return kept, rejected
@@ -71,5 +87,7 @@ def label_corpus(in_dir: str, out_dir: str, teacher: Teacher, *, delay_s: float 
         total_rejected += rejected
         logging.info(f"{path}: kept {kept}, rejected {rejected}")
         time.sleep(delay_s)
-    logging.info(f"total: kept {total_kept}, rejected {total_rejected} "
-                 f"({total_rejected / max(1, total_kept + total_rejected):.2%} rejection)")
+    logging.info(
+        f"total: kept {total_kept}, rejected {total_rejected} "
+        f"({total_rejected / max(1, total_kept + total_rejected):.2%} rejection)"
+    )

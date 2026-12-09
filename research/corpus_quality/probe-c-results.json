@@ -1,0 +1,67 @@
+{
+  "cases": [
+    {
+      "id": 2,
+      "accepted": true,
+      "letters": 31,
+      "base_preserved": true
+    },
+    {
+      "id": 4,
+      "accepted": true,
+      "letters": 27,
+      "base_preserved": true
+    },
+    {
+      "id": 7,
+      "accepted": true,
+      "letters": 27,
+      "base_preserved": true
+    },
+    {
+      "id": 13,
+      "accepted": true,
+      "letters": 33,
+      "base_preserved": true
+    },
+    {
+      "id": 21,
+      "accepted": true,
+      "letters": 28,
+      "base_preserved": true
+    },
+    {
+      "id": 24,
+      "accepted": true,
+      "letters": 30,
+      "base_preserved": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": 2,
+      "text": "הַמִּילִּים הָאֵלֶּה מוּכָּרוֹת לִי מֵהַסְּפָרִים הַיְשָׁנִים."
+    },
+    {
+      "id": 4,
+      "text": "הוּא קִיבֵּל טִיפּוּל רְפוּאִי בְּבֵית הַחוֹלִים."
+    },
+    {
+      "id": 7,
+      "text": "הָאִימָּהוֹת וְהָאָבוֹת חִיכּוּ לַיְלָדִים בַּחוּץ."
+    },
+    {
+      "id": 13,
+      "text": "הָעִנְיָין עֲדַיִין לֹא הִסְתַּיֵּים וְהַדִּיּוּן יִימָּשֵׁךְ מָחָר."
+    },
+    {
+      "id": 21,
+      "text": "הַתּוֹכְנִית כּוֹלֶלֶת בְּנִיָּיה שֶׁל שְׁכוּנָה חֲדָשָׁה."
+    },
+    {
+      "id": 24,
+      "text": "הַחוּקִּים הַחֲדָשִׁים עוֹרְרוּ וִיכּוּחִים בַּצִּיבּוּר."
+    }
+  ],
+  "note": "Structural preservation only; linguistic accuracy not established"
+}

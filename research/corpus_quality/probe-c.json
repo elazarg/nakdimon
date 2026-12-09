@@ -1,0 +1,980 @@
+[
+  {
+    "id": 2,
+    "annotations": [
+      {
+        "index": 0,
+        "marks": [
+          "patah"
+        ]
+      },
+      {
+        "index": 1,
+        "marks": [
+          "hiriq",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 2,
+        "marks": []
+      },
+      {
+        "index": 3,
+        "marks": [
+          "hiriq",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 4,
+        "marks": []
+      },
+      {
+        "index": 5,
+        "marks": []
+      },
+      {
+        "index": 6,
+        "marks": [
+          "qamats"
+        ]
+      },
+      {
+        "index": 7,
+        "marks": [
+          "tsere"
+        ]
+      },
+      {
+        "index": 8,
+        "marks": [
+          "segol",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 9,
+        "marks": []
+      },
+      {
+        "index": 10,
+        "marks": []
+      },
+      {
+        "index": 11,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 12,
+        "marks": [
+          "qamats",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 13,
+        "marks": []
+      },
+      {
+        "index": 14,
+        "marks": [
+          "holam"
+        ]
+      },
+      {
+        "index": 15,
+        "marks": []
+      },
+      {
+        "index": 16,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 17,
+        "marks": []
+      },
+      {
+        "index": 18,
+        "marks": [
+          "tsere"
+        ]
+      },
+      {
+        "index": 19,
+        "marks": [
+          "patah"
+        ]
+      },
+      {
+        "index": 20,
+        "marks": [
+          "sheva",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 21,
+        "marks": [
+          "qamats"
+        ]
+      },
+      {
+        "index": 22,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 23,
+        "marks": []
+      },
+      {
+        "index": 24,
+        "marks": []
+      },
+      {
+        "index": 25,
+        "marks": [
+          "patah"
+        ]
+      },
+      {
+        "index": 26,
+        "marks": [
+          "sheva"
+        ]
+      },
+      {
+        "index": 27,
+        "marks": [
+          "qamats",
+          "shin_dot"
+        ]
+      },
+      {
+        "index": 28,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 29,
+        "marks": []
+      },
+      {
+        "index": 30,
+        "marks": []
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "annotations": [
+      {
+        "index": 0,
+        "marks": []
+      },
+      {
+        "index": 1,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 2,
+        "marks": []
+      },
+      {
+        "index": 3,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 4,
+        "marks": []
+      },
+      {
+        "index": 5,
+        "marks": [
+          "tsere",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 6,
+        "marks": []
+      },
+      {
+        "index": 7,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 8,
+        "marks": []
+      },
+      {
+        "index": 9,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 10,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 11,
+        "marks": []
+      },
+      {
+        "index": 12,
+        "marks": [
+          "sheva"
+        ]
+      },
+      {
+        "index": 13,
+        "marks": []
+      },
+      {
+        "index": 14,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 15,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 16,
+        "marks": []
+      },
+      {
+        "index": 17,
+        "marks": [
+          "sheva",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 18,
+        "marks": [
+          "tsere"
+        ]
+      },
+      {
+        "index": 19,
+        "marks": []
+      },
+      {
+        "index": 20,
+        "marks": []
+      },
+      {
+        "index": 21,
+        "marks": [
+          "patah"
+        ]
+      },
+      {
+        "index": 22,
+        "marks": []
+      },
+      {
+        "index": 23,
+        "marks": [
+          "holam"
+        ]
+      },
+      {
+        "index": 24,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 25,
+        "marks": []
+      },
+      {
+        "index": 26,
+        "marks": []
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "annotations": [
+      {
+        "index": 0,
+        "marks": [
+          "qamats"
+        ]
+      },
+      {
+        "index": 1,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 2,
+        "marks": []
+      },
+      {
+        "index": 3,
+        "marks": [
+          "qamats",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 4,
+        "marks": []
+      },
+      {
+        "index": 5,
+        "marks": [
+          "holam"
+        ]
+      },
+      {
+        "index": 6,
+        "marks": []
+      },
+      {
+        "index": 7,
+        "marks": [
+          "sheva"
+        ]
+      },
+      {
+        "index": 8,
+        "marks": [
+          "qamats"
+        ]
+      },
+      {
+        "index": 9,
+        "marks": [
+          "qamats"
+        ]
+      },
+      {
+        "index": 10,
+        "marks": []
+      },
+      {
+        "index": 11,
+        "marks": [
+          "holam"
+        ]
+      },
+      {
+        "index": 12,
+        "marks": []
+      },
+      {
+        "index": 13,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 14,
+        "marks": []
+      },
+      {
+        "index": 15,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 16,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 17,
+        "marks": [
+          "patah"
+        ]
+      },
+      {
+        "index": 18,
+        "marks": [
+          "sheva"
+        ]
+      },
+      {
+        "index": 19,
+        "marks": [
+          "qamats"
+        ]
+      },
+      {
+        "index": 20,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 21,
+        "marks": []
+      },
+      {
+        "index": 22,
+        "marks": []
+      },
+      {
+        "index": 23,
+        "marks": [
+          "patah",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 24,
+        "marks": []
+      },
+      {
+        "index": 25,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 26,
+        "marks": []
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "annotations": [
+      {
+        "index": 0,
+        "marks": [
+          "qamats"
+        ]
+      },
+      {
+        "index": 1,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 2,
+        "marks": [
+          "sheva"
+        ]
+      },
+      {
+        "index": 3,
+        "marks": [
+          "qamats"
+        ]
+      },
+      {
+        "index": 4,
+        "marks": []
+      },
+      {
+        "index": 5,
+        "marks": []
+      },
+      {
+        "index": 6,
+        "marks": [
+          "hataf_patah"
+        ]
+      },
+      {
+        "index": 7,
+        "marks": [
+          "patah"
+        ]
+      },
+      {
+        "index": 8,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 9,
+        "marks": []
+      },
+      {
+        "index": 10,
+        "marks": []
+      },
+      {
+        "index": 11,
+        "marks": [
+          "holam"
+        ]
+      },
+      {
+        "index": 12,
+        "marks": []
+      },
+      {
+        "index": 13,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 14,
+        "marks": [
+          "sheva"
+        ]
+      },
+      {
+        "index": 15,
+        "marks": [
+          "patah",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 16,
+        "marks": [
+          "tsere",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 17,
+        "marks": []
+      },
+      {
+        "index": 18,
+        "marks": []
+      },
+      {
+        "index": 19,
+        "marks": [
+          "sheva"
+        ]
+      },
+      {
+        "index": 20,
+        "marks": [
+          "patah"
+        ]
+      },
+      {
+        "index": 21,
+        "marks": [
+          "hiriq",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 22,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 23,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 24,
+        "marks": []
+      },
+      {
+        "index": 25,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 26,
+        "marks": []
+      },
+      {
+        "index": 27,
+        "marks": [
+          "qamats",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 28,
+        "marks": [
+          "tsere",
+          "shin_dot"
+        ]
+      },
+      {
+        "index": 29,
+        "marks": [
+          "sheva"
+        ]
+      },
+      {
+        "index": 30,
+        "marks": [
+          "qamats"
+        ]
+      },
+      {
+        "index": 31,
+        "marks": [
+          "qamats"
+        ]
+      },
+      {
+        "index": 32,
+        "marks": []
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "annotations": [
+      {
+        "index": 0,
+        "marks": [
+          "patah"
+        ]
+      },
+      {
+        "index": 1,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 2,
+        "marks": [
+          "holam"
+        ]
+      },
+      {
+        "index": 3,
+        "marks": [
+          "sheva"
+        ]
+      },
+      {
+        "index": 4,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 5,
+        "marks": []
+      },
+      {
+        "index": 6,
+        "marks": []
+      },
+      {
+        "index": 7,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 8,
+        "marks": [
+          "holam"
+        ]
+      },
+      {
+        "index": 9,
+        "marks": [
+          "segol"
+        ]
+      },
+      {
+        "index": 10,
+        "marks": [
+          "segol"
+        ]
+      },
+      {
+        "index": 11,
+        "marks": []
+      },
+      {
+        "index": 12,
+        "marks": [
+          "sheva",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 13,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 14,
+        "marks": [
+          "qamats",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 15,
+        "marks": []
+      },
+      {
+        "index": 16,
+        "marks": []
+      },
+      {
+        "index": 17,
+        "marks": [
+          "segol",
+          "shin_dot"
+        ]
+      },
+      {
+        "index": 18,
+        "marks": []
+      },
+      {
+        "index": 19,
+        "marks": [
+          "sheva",
+          "shin_dot"
+        ]
+      },
+      {
+        "index": 20,
+        "marks": []
+      },
+      {
+        "index": 21,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 22,
+        "marks": [
+          "qamats"
+        ]
+      },
+      {
+        "index": 23,
+        "marks": []
+      },
+      {
+        "index": 24,
+        "marks": [
+          "hataf_patah"
+        ]
+      },
+      {
+        "index": 25,
+        "marks": [
+          "qamats"
+        ]
+      },
+      {
+        "index": 26,
+        "marks": [
+          "qamats",
+          "shin_dot"
+        ]
+      },
+      {
+        "index": 27,
+        "marks": []
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "annotations": [
+      {
+        "index": 0,
+        "marks": [
+          "patah"
+        ]
+      },
+      {
+        "index": 1,
+        "marks": []
+      },
+      {
+        "index": 2,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 3,
+        "marks": [
+          "hiriq",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 4,
+        "marks": []
+      },
+      {
+        "index": 5,
+        "marks": []
+      },
+      {
+        "index": 6,
+        "marks": [
+          "patah"
+        ]
+      },
+      {
+        "index": 7,
+        "marks": [
+          "hataf_patah"
+        ]
+      },
+      {
+        "index": 8,
+        "marks": [
+          "qamats"
+        ]
+      },
+      {
+        "index": 9,
+        "marks": [
+          "hiriq",
+          "shin_dot"
+        ]
+      },
+      {
+        "index": 10,
+        "marks": []
+      },
+      {
+        "index": 11,
+        "marks": []
+      },
+      {
+        "index": 12,
+        "marks": []
+      },
+      {
+        "index": 13,
+        "marks": [
+          "holam"
+        ]
+      },
+      {
+        "index": 14,
+        "marks": [
+          "sheva"
+        ]
+      },
+      {
+        "index": 15,
+        "marks": []
+      },
+      {
+        "index": 16,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 17,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 18,
+        "marks": []
+      },
+      {
+        "index": 19,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 20,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 21,
+        "marks": [
+          "hiriq"
+        ]
+      },
+      {
+        "index": 22,
+        "marks": []
+      },
+      {
+        "index": 23,
+        "marks": []
+      },
+      {
+        "index": 24,
+        "marks": [
+          "patah",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 25,
+        "marks": [
+          "hiriq",
+          "dagesh"
+        ]
+      },
+      {
+        "index": 26,
+        "marks": []
+      },
+      {
+        "index": 27,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 28,
+        "marks": [
+          "dagesh"
+        ]
+      },
+      {
+        "index": 29,
+        "marks": []
+      }
+    ]
+  }
+]

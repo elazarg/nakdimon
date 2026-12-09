@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-09",
+  "design": "Paired prompt diagnostic on a deliberately difficult full-spelling challenge set",
+  "model": "Two independent fresh Codex subagents using the current session's inherited model; no model or sampling override",
+  "backend_limitations": "Exact model build, sampling configuration and actual tokenizer were not exposed or controlled. One generation per condition; this is not a multi-model benchmark or a causal tokenizer intervention.",
+  "sentences": 24,
+  "whitespace_words": 142,
+  "condition_a_task": "נקד את 24 המשפטים בקובץ challenge-inputs.json בניקוד עברי מלא, לפי ההקשר.",
+  "condition_b_task": "נקד את 24 המשפטים בקובץ challenge-inputs.json. דרישה מחייבת: זהו ניקוד על גבי כתיב מלא, לא המרה לכתיב המנוקד התקני. שמור בדיוק כל אות, רווח וסימן פיסוק של הקלט, כולל כל ו ו-י. מותר רק להוסיף סימני ניקוד; אסור למחוק, להוסיף, להחליף או להזיז אותיות. אחרי הסרת הניקוד התוצאה חייבת להיות זהה לקלט.",
+  "shared_instructions": "Return a JSON array of id/text records. Use your own knowledge; no external diacritizer, model, or search. Read only the named challenge file. Save the first independent answer without revising it after automatic input/output comparison.",
+  "metric": "Exact code-point equality after removing niqqud; sentence and whitespace-word changes. This measures spelling preservation, not linguistic accuracy of labels.",
+  "selection": "Sentences were constructed to expose full/defective spelling differences before either generation was observed; no discarded or repeated generations.",
+  "tokenization": "tiktoken 0.14.0, public o200k_base and cl100k_base encodings; NFC inputs. These are proxies, not claimed to be the generating model's tokenizer.",
+  "condition_c": {
+    "purpose": "Demonstrate indexed mark-only annotation after observing A/B; not a separately preregistered accuracy comparison",
+    "case_ids": [2, 4, 7, 13, 21, 24],
+    "hebrew_letter_anchors": 176,
+    "generation": "A third independent fresh subagent received only sentence context, immutable indexed letters and ASCII mark names. It returned marks per index, without replacement Hebrew. No output revision after validation.",
+    "result": "All six annotation vectors validated; the renderer preserved the entire source spelling and formatting. Linguistic accuracy was not independently graded."
+  },
+  "conclusion_limit": "The observed respelling behavior is confirmed on this challenge. Prompt changes eliminated it here. Tokenization fragmentation is demonstrated, but its causal responsibility for respelling is not established. Mark-only rendering plus strict validation is a mechanical safeguard independent of that causal question."
+}

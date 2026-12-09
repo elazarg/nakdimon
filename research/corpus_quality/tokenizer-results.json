@@ -1,0 +1,286 @@
+{
+  "tiktoken_version": "0.14.0",
+  "limitations": [
+    "Public proxy tokenizers, not verified tokenization of the agent model.",
+    "Counts measure fragmentation and representational cost, not causation.",
+    "Ordinary and spelling-preserved generations differ in marks too; they are not a controlled lexical likelihood comparison.",
+    "The generation experiment holds the model family fixed and varies prompts, not tokenizer or training distribution."
+  ],
+  "encodings": {
+    "o200k_base": {
+      "undotted_input": {
+        "tokens": 314,
+        "codepoints": 818,
+        "sentences": 24
+      },
+      "ordinary_dotted": {
+        "tokens": 1156,
+        "codepoints": 1308,
+        "sentences": 24
+      },
+      "spelling_preserved_dotted": {
+        "tokens": 1153,
+        "codepoints": 1359,
+        "sentences": 24
+      },
+      "matched_examples": [
+        {
+          "text": "מילים",
+          "tokens": 2,
+          "ids": [
+            1570,
+            74349
+          ]
+        },
+        {
+          "text": "מִלִּים",
+          "tokens": 6,
+          "ids": [
+            1570,
+            59484,
+            1192,
+            59484,
+            9548,
+            2440
+          ]
+        },
+        {
+          "text": "מִילִּים",
+          "tokens": 6,
+          "ids": [
+            1570,
+            59484,
+            7262,
+            59484,
+            9548,
+            2440
+          ]
+        },
+        {
+          "text": "חוקים",
+          "tokens": 2,
+          "ids": [
+            2430,
+            106927
+          ]
+        },
+        {
+          "text": "חֻקִּים",
+          "tokens": 7,
+          "ids": [
+            2430,
+            146,
+            119,
+            2388,
+            59484,
+            9548,
+            2440
+          ]
+        },
+        {
+          "text": "חוּקִּים",
+          "tokens": 6,
+          "ids": [
+            130661,
+            9548,
+            2388,
+            59484,
+            9548,
+            2440
+          ]
+        },
+        {
+          "text": "כיתה",
+          "tokens": 2,
+          "ids": [
+            2718,
+            79800
+          ]
+        },
+        {
+          "text": "כִּתָּה",
+          "tokens": 7,
+          "ids": [
+            2718,
+            59484,
+            9548,
+            1567,
+            5579,
+            9548,
+            1198
+          ]
+        },
+        {
+          "text": "כִּיתָּה",
+          "tokens": 7,
+          "ids": [
+            2718,
+            59484,
+            9548,
+            6277,
+            5579,
+            9548,
+            1198
+          ]
+        }
+      ]
+    },
+    "cl100k_base": {
+      "undotted_input": {
+        "tokens": 797,
+        "codepoints": 818,
+        "sentences": 24
+      },
+      "ordinary_dotted": {
+        "tokens": 1864,
+        "codepoints": 1308,
+        "sentences": 24
+      },
+      "spelling_preserved_dotted": {
+        "tokens": 1894,
+        "codepoints": 1359,
+        "sentences": 24
+      },
+      "matched_examples": [
+        {
+          "text": "מילים",
+          "tokens": 5,
+          "ids": [
+            68406,
+            43336,
+            250,
+            43336,
+            251
+          ]
+        },
+        {
+          "text": "מִלִּים",
+          "tokens": 10,
+          "ids": [
+            68406,
+            146,
+            112,
+            50391,
+            146,
+            112,
+            146,
+            120,
+            43336,
+            251
+          ]
+        },
+        {
+          "text": "מִילִּים",
+          "tokens": 11,
+          "ids": [
+            68406,
+            146,
+            112,
+            43336,
+            250,
+            146,
+            112,
+            146,
+            120,
+            43336,
+            251
+          ]
+        },
+        {
+          "text": "חוקים",
+          "tokens": 5,
+          "ids": [
+            90993,
+            37769,
+            100,
+            43336,
+            251
+          ]
+        },
+        {
+          "text": "חֻקִּים",
+          "tokens": 11,
+          "ids": [
+            90993,
+            146,
+            119,
+            147,
+            100,
+            146,
+            112,
+            146,
+            120,
+            43336,
+            251
+          ]
+        },
+        {
+          "text": "חוּקִּים",
+          "tokens": 12,
+          "ids": [
+            90993,
+            32793,
+            146,
+            120,
+            147,
+            100,
+            146,
+            112,
+            146,
+            120,
+            43336,
+            251
+          ]
+        },
+        {
+          "text": "כיתה",
+          "tokens": 5,
+          "ids": [
+            147,
+            249,
+            43336,
+            103,
+            47071
+          ]
+        },
+        {
+          "text": "כִּתָּה",
+          "tokens": 12,
+          "ids": [
+            147,
+            249,
+            146,
+            112,
+            146,
+            120,
+            55614,
+            146,
+            116,
+            146,
+            120,
+            47071
+          ]
+        },
+        {
+          "text": "כִּיתָּה",
+          "tokens": 13,
+          "ids": [
+            147,
+            249,
+            146,
+            112,
+            146,
+            120,
+            43336,
+            103,
+            146,
+            116,
+            146,
+            120,
+            47071
+          ]
+        }
+      ]
+    }
+  }
+}
