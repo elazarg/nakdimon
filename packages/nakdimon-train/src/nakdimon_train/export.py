@@ -29,6 +29,9 @@ def export_onnx(model: NakdimonV2, path: Path, opset: int = 18) -> None:
         output_names=["N", "D", "S"],
         dynamic_shapes={"ids": {0: torch.export.Dim.DYNAMIC, 1: torch.export.Dim.DYNAMIC}},
         opset_version=opset,
+        dynamo=True,
+        external_data=False,
+        verbose=False,  # exporter progress uses emoji that break Windows' default stdout encoding
     )
 
 
@@ -60,10 +63,13 @@ def main(checkpoint: str, out: str) -> None:
     state = torch.load(checkpoint, map_location="cpu", weights_only=True)
     cfg = ModelConfig(**state["config"]) if "config" in state else ModelConfig()
     model = NakdimonV2(cfg)
-    model.load_state_dict(state["model"] if "model" in state else state)
+    model.load_state_dict(state.get("model", state))
     out_path = Path(out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     export_onnx(model, out_path)
-    write_model_card(out_path, cfg, train_run=state.get("run_name"))
+    window = state.get("train_config", {}).get("window", cfg.max_context)
+    write_model_card(out_path, cfg, window=window, overlap=min(128, window // 8),
+                     train_run=state.get("run_name"))
     print(f"wrote {out_path} + model card")
 
 

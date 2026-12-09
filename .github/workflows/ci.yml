@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main, v2]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.12", "3.13", "3.14"]
+        include:
+          - os: windows-latest
+            python: "3.13"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - run: uv sync --locked --package nakdimon-train --extra cpu --extra dev
+      - run: uv run --no-sync ruff check --isolated --select F packages/nakdimon packages/nakdimon-train
+      - run: uv run --no-sync python -m pytest packages/nakdimon/tests packages/nakdimon-train/tests -q
+      - name: Build runtime wheel
+        run: uv build --package nakdimon --wheel
+      - name: Install and exercise wheel outside the checkout
+        shell: bash
+        run: |
+          uv venv .wheel-env
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            PY="$PWD/.wheel-env/Scripts/python.exe"
+            CLI="$PWD/.wheel-env/Scripts/diacritize.exe"
+          else
+            PY="$PWD/.wheel-env/bin/python"
+            CLI="$PWD/.wheel-env/bin/diacritize"
+          fi
+          uv pip install --python "$PY" dist/nakdimon-*.whl
+          cd "$RUNNER_TEMP"
+          echo 'שלום עולם' > nakdimon-input.txt
+          "$CLI" nakdimon-input.txt -o nakdimon-output.txt
+          "$PY" -c "from pathlib import Path; s=Path('nakdimon-output.txt').read_text(encoding='utf-8'); assert any(0x05B0 <= ord(c) <= 0x05C7 for c in s), repr(s)"
+
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+        working-directory: packages/nakdimon-js
+      - run: npm test
+        working-directory: packages/nakdimon-js

@@ -66,8 +66,7 @@ class ConvBlock(nn.Module):
 
 
 class SelfAttention(nn.Module):
-    """Explicit matmul+softmax attention (no SDPA): trivially ONNX-exportable
-    with any exporter, which matters more than fused kernels at this scale."""
+    """Memory-efficient attention in PyTorch; explicit operations for ONNX."""
 
     def __init__(self, d_model: int, n_heads: int, dropout: float):
         super().__init__()
@@ -87,9 +86,15 @@ class SelfAttention(nn.Module):
 
         q, k, v = heads(q), heads(k), heads(v)
         q, k = apply_rope(q, cos, sin), apply_rope(k, cos, sin)
-        scores = q @ k.transpose(-2, -1) * self.head_dim**-0.5 + attn_bias
-        probs = self.dropout(torch.softmax(scores, dim=-1))
-        out = probs @ v
+        if torch.onnx.is_in_onnx_export():
+            scores = q @ k.transpose(-2, -1) * self.head_dim**-0.5 + attn_bias
+            probs = self.dropout(torch.softmax(scores, dim=-1))
+            out = probs @ v
+        else:
+            out = F.scaled_dot_product_attention(
+                q, k, v, attn_mask=attn_bias,
+                dropout_p=self.dropout.p if self.training else 0.0,
+            )
         return self.proj(out.transpose(1, 2).reshape(b, t, -1))
 
 
@@ -150,7 +155,9 @@ class NakdimonV2(nn.Module):
 def masked_cross_entropy(logits: Tensor, target: Tensor) -> Tensor:
     """CE over positions where target != 0 (mask/pad class), mirroring v1's
     ignore_class=0 so RAFE stays a real, supervised label."""
-    return F.cross_entropy(logits.flatten(0, 1), target.flatten(), ignore_index=0)
+    # Empty heads (e.g. a window without shin) must give zero, not NaN.
+    total = F.cross_entropy(logits.flatten(0, 1), target.flatten(), ignore_index=0, reduction="sum")
+    return total / (target != 0).sum().clamp_min(1)
 
 
 def n_parameters(model: nn.Module) -> int:

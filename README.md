@@ -55,12 +55,12 @@ round-trips the input. Runtimes parse marks in any order.
 ## Train / evaluate (research)
 
 ```
-$ uv sync --project packages/nakdimon-train        # CPU torch by default
-$ uv run --project packages/nakdimon-train python -P -m nakdimon_train.train \
+$ uv sync --package nakdimon-train --extra cpu    # or --extra cuda for NVIDIA
+$ uv run --no-sync python -P -m nakdimon_train.train \
       --out models/checkpoints/v2.pt               # --smoke for a tiny run
-$ uv run --project packages/nakdimon-train python -P -c "
+$ uv run --no-sync python -P -c "
 from nakdimon_train.export import main; main('models/checkpoints/v2.pt', 'models/NakdimonV2.onnx')"
-$ uv run --project packages/nakdimon-train python -P -m nakdimon_train.eval \
+$ uv run --no-sync python -P -m nakdimon_train.eval \
       --test-set tests/new
 ```
 
@@ -82,9 +82,9 @@ folder and one folder per system. On `tests/dicta`, Nakdimon and
 ## Tests
 
 ```
-$ uv run --project packages/nakdimon --with pytest pytest packages/nakdimon/tests
+$ uv sync --package nakdimon-train --extra cpu --extra dev   # use cuda on NVIDIA
+$ uv run --no-sync python -m pytest packages/nakdimon/tests packages/nakdimon-train/tests
 $ cd packages/nakdimon-js && npm test
-$ uv run --with pytest python -m pytest packages/nakdimon-train/tests
 ```
 
 Golden parity (both runtimes byte-identical on `spec/golden/`, including real

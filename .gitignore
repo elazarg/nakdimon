@@ -13,3 +13,4 @@ venv/
 nakdimon.egg*
 .venv/
 *.egg-info/
+packages/*/build/

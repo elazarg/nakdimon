@@ -8,7 +8,6 @@ version = "2.0.0a0"
 description = "Training, export, and data pipeline for Nakdimon v2"
 requires-python = ">=3.12"
 dependencies = [
-    "torch>=2.4",
     "numpy>=2.1",
     "requests>=2.32",
     "nakdimon>=2.0.0a0",
@@ -18,16 +17,29 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+cpu = ["torch>=2.9"]
+cuda = ["torch>=2.9; sys_platform == 'win32' or sys_platform == 'linux'"]
 tracking = ["wandb>=0.19"]
 dev = ["pytest>=8", "ruff>=0.5"]
 
+[tool.uv]
+conflicts = [[{ extra = "cpu" }, { extra = "cuda" }]]
+
 [tool.uv.sources]
 nakdimon = { workspace = true }
-torch = { index = "pytorch-cpu" }
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu126", extra = "cuda", marker = "sys_platform == 'win32' or sys_platform == 'linux'" },
+]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
 explicit = true
 
 [tool.ruff]

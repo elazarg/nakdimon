@@ -19,10 +19,11 @@
   "scripts": {
     "build": "tsc",
     "embed-spec": "node scripts/embed-spec.mjs",
-    "test": "npm run build && node --test test/"
+    "test": "npm run build && node --test \"test/*.test.mjs\""
   },
   "devDependencies": {
-    "typescript": "^5",
-    "@types/node": "^20"
+    "@types/node": "^20",
+    "onnxruntime-node": "^1.31.1",
+    "typescript": "^5"
   }
 }

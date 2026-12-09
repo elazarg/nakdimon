@@ -13,6 +13,7 @@ import logging
 import math
 import time
 from dataclasses import asdict, dataclass, field, replace
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -20,11 +21,15 @@ import torch
 from nakdimon_train.data import corpus
 from nakdimon_train.model import ModelConfig, NakdimonV2, masked_cross_entropy, n_parameters
 
+logger = logging.getLogger(__name__)
+
 
 @dataclass(frozen=True)
 class TrainConfig:
     steps: int = 30000
     batch_size: int = 64
+    micro_batch_size: int | None = None  # accumulate an effective batch in smaller chunks
+    eval_batch_size: int = 8
     lr: float = 3e-4
     warmup_steps: int = 1000
     weight_decay: float = 0.01
@@ -82,7 +87,7 @@ class Mixture:
         self.names = list(self.groups)
         self.final_only = "modern" if "modern" in self.groups else self.names[-1]
         for name, g in self.groups.items():
-            logging.info(f"group {name}: {len(g['letters'])} windows")
+            logger.info(f"group {name}: {len(g['letters'])} windows")
 
     def batch(self, batch_size: int, *, final_stage: bool) -> dict[str, np.ndarray]:
         name = self.final_only if final_stage else self.rng.choice(self.names, p=self.probs)
@@ -114,7 +119,24 @@ def train(
     model_cfg: ModelConfig | None = None,
     init_backbone: str | None = None,
     out_path: str | None = None,
+    resume: str | None = None,
 ) -> NakdimonV2:
+    if min(cfg.steps, cfg.batch_size, cfg.window, cfg.eval_batch_size, cfg.log_every) <= 0:
+        raise ValueError("steps, batch sizes, window and log_every must be positive")
+    if cfg.micro_batch_size is not None and cfg.micro_batch_size <= 0:
+        raise ValueError("micro_batch_size must be positive")
+    if cfg.device.startswith("cuda") and not torch.cuda.is_available():
+        raise RuntimeError("CUDA requested but unavailable; install the cuda extra and check the NVIDIA driver")
+    if resume and init_backbone:
+        raise ValueError("resume and init_backbone are mutually exclusive")
+    resumed = torch.load(resume, map_location="cpu", weights_only=True) if resume else None
+    if resumed:
+        previous = TrainConfig(**resumed["train_config"])
+        adjustable = {"device", "log_every", "checkpoint_every", "eval_every", "eval_batch_size", "micro_batch_size"}
+        for key, value in asdict(cfg).items():
+            if key not in adjustable and value != asdict(previous)[key]:
+                raise ValueError(f"cannot change {key} when resuming a training schedule")
+        model_cfg = ModelConfig(**resumed["config"])
     torch.manual_seed(cfg.seed)
     inventory = corpus.load_inventory("v2")
     mixture = Mixture(cfg, inventory)
@@ -126,51 +148,84 @@ def train(
     if init_backbone:
         state = torch.load(init_backbone, map_location="cpu", weights_only=True)
         missing, unexpected = model.load_state_dict(state["backbone"], strict=False)
-        logging.info(f"initialized backbone from {init_backbone} (missing {len(missing)}, unexpected {len(unexpected)})")
+        logger.info(f"initialized backbone from {init_backbone} (missing {len(missing)}, unexpected {len(unexpected)})")
     model = model.to(cfg.device)
-    logging.info(f"model: {n_parameters(model):,} parameters on {cfg.device}")
+    logger.info(f"model: {n_parameters(model):,} parameters on {cfg.device}")
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, _lr_lambda(cfg))
+
+    start_step = 0
+    if resumed:
+        model.load_state_dict(resumed["model"])
+        optimizer.load_state_dict(resumed["optimizer"])
+        scheduler.load_state_dict(resumed["scheduler"])
+        mixture.rng.bit_generator.state = resumed["mixture_rng"]
+        torch.set_rng_state(resumed["torch_rng"])
+        if cfg.device.startswith("cuda") and resumed.get("cuda_rng") is not None:
+            torch.cuda.set_rng_state_all(resumed["cuda_rng"])
+        start_step = resumed["step"]
+        logger.info(f"resuming at step {start_step}/{cfg.steps}")
+
+    def checkpoint(step: int) -> None:
+        if out_path:
+            save_checkpoint(model, cfg, out_path, optimizer=optimizer.state_dict(),
+                            scheduler=scheduler.state_dict(), step=step,
+                            mixture_rng=mixture.rng.bit_generator.state,
+                            torch_rng=torch.get_rng_state(),
+                            cuda_rng=torch.cuda.get_rng_state_all() if cfg.device.startswith("cuda") else None)
 
     model.train()
     final_start = int(cfg.steps * (1 - cfg.modern_final_frac))
     t0 = time.time()
-    for step in range(cfg.steps):
+    for step in range(start_step, cfg.steps):
         batch = mixture.batch(cfg.batch_size, final_stage=step >= final_start)
-        ids = torch.from_numpy(batch["letters"]).long().to(cfg.device)
-        n_logits, d_logits, s_logits = model(ids)
-        loss = (
-            masked_cross_entropy(n_logits, torch.from_numpy(batch["niqqud"]).long().to(cfg.device))
-            + masked_cross_entropy(d_logits, torch.from_numpy(batch["dagesh"]).long().to(cfg.device))
-            + masked_cross_entropy(s_logits, torch.from_numpy(batch["sin"]).long().to(cfg.device))
-        )
         optimizer.zero_grad(set_to_none=True)
-        loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.grad_clip)
+        micro = cfg.micro_batch_size or cfg.batch_size
+        keys = ("niqqud", "dagesh", "sin")
+        counts = {key: max(1, np.count_nonzero(batch[key])) for key in keys}
+        loss_value = 0.0
+        for offset in range(0, cfg.batch_size, micro):
+            part = {key: torch.from_numpy(value[offset:offset + micro]).long().to(cfg.device)
+                    for key, value in batch.items()}
+            outputs = model(part["letters"])
+            # Weight each head by its supervised tokens across the entire batch,
+            # so padding and rare shin labels do not change the effective loss.
+            loss = sum(masked_cross_entropy(logits, part[key]) * (part[key] != 0).sum() / counts[key]
+                       for logits, key in zip(outputs, keys, strict=True))
+            if not torch.isfinite(loss):
+                raise FloatingPointError(f"non-finite loss at step {step}")
+            loss.backward()
+            loss_value += loss.detach().item()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.grad_clip, error_if_nonfinite=True)
         optimizer.step()
         scheduler.step()
 
         if step % cfg.log_every == 0 or step == cfg.steps - 1:
-            logging.info(
-                f"step {step}/{cfg.steps} loss {loss.item():.4f} "
+            logger.info(
+                f"step {step + 1}/{cfg.steps} loss {loss_value:.4f} "
                 f"lr {scheduler.get_last_lr()[0]:.2e} ({time.time() - t0:.0f}s)"
             )
-        if out_path and cfg.checkpoint_every and step and step % cfg.checkpoint_every == 0:
-            save_checkpoint(model, cfg, out_path)
+        if cfg.checkpoint_every and (step + 1) % cfg.checkpoint_every == 0:
+            checkpoint(step + 1)
         if cfg.eval_every and step and step % cfg.eval_every == 0:
-            acc = masked_accuracy(model, validation_small, cfg.device)
-            logging.info(f"step {step} validation(sub): N {acc['N']:.4f} D {acc['D']:.4f} S {acc['S']:.4f}")
+            acc = masked_accuracy(model, validation_small, cfg.device, cfg.eval_batch_size)
+            logger.info(f"step {step} validation(sub): N {acc['N']:.4f} D {acc['D']:.4f} S {acc['S']:.4f}")
 
-    acc = masked_accuracy(model, validation, cfg.device)
-    logging.info(f"validation masked accuracy: N {acc['N']:.4f} D {acc['D']:.4f} S {acc['S']:.4f}")
+    checkpoint(cfg.steps)
+    acc = masked_accuracy(model, validation, cfg.device, cfg.eval_batch_size)
+    logger.info(f"validation masked accuracy: N {acc['N']:.4f} D {acc['D']:.4f} S {acc['S']:.4f}")
     return model
 
 
-def save_checkpoint(model: NakdimonV2, cfg: TrainConfig, path: str) -> None:
+def save_checkpoint(model: NakdimonV2, cfg: TrainConfig, path: str, **training_state) -> None:
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_suffix(destination.suffix + ".tmp")
     torch.save(
-        {"model": model.state_dict(), "config": asdict(model.cfg), "train_config": asdict(cfg)},
-        path,
+        {"model": model.state_dict(), "config": asdict(model.cfg), "train_config": asdict(cfg), **training_state},
+        temporary,
     )
+    temporary.replace(destination)
 
 
 def main() -> None:
@@ -181,6 +236,11 @@ def main() -> None:
     parser.add_argument("--steps", type=int, default=None)
     parser.add_argument("--window", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=None)
+    parser.add_argument("--micro-batch-size", type=int, default=None)
+    parser.add_argument("--eval-batch-size", type=int, default=None)
+    parser.add_argument("--log-every", type=int, default=None)
+    parser.add_argument("--device", choices=["cpu", "cuda"], default=None)
+    parser.add_argument("--resume", help="resume model, optimizer, schedule and RNG state from a checkpoint")
     parser.add_argument("--warmup-steps", type=int, default=None)
     parser.add_argument("--checkpoint-every", type=int, default=None)
     parser.add_argument("--eval-every", type=int, default=None)
@@ -188,15 +248,17 @@ def main() -> None:
     args = parser.parse_args()
 
     cfg = SMOKE if args.smoke else TrainConfig()
-    for name in ("steps", "window", "batch_size", "warmup_steps", "checkpoint_every", "eval_every"):
+    if args.resume:
+        cfg = TrainConfig(**torch.load(args.resume, map_location="cpu", weights_only=True)["train_config"])
+    for name in ("steps", "window", "batch_size", "warmup_steps", "checkpoint_every", "eval_every",
+                 "micro_batch_size", "eval_batch_size", "log_every", "device"):
         value = getattr(args, name)
         if value is not None:
             cfg = replace(cfg, **{name: value})
     model_cfg = SMOKE_MODEL if args.smoke else None
 
-    model = train(cfg, model_cfg, init_backbone=args.init, out_path=args.out)
-    save_checkpoint(model, cfg, args.out)
-    logging.info(f"wrote {args.out}")
+    train(cfg, model_cfg, init_backbone=args.init, out_path=args.out, resume=args.resume)
+    logger.info(f"wrote {args.out}")
 
 
 if __name__ == "__main__":
