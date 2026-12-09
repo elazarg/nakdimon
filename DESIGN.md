@@ -1,7 +1,8 @@
 # Nakdimon v2 — Design
 
-Status: accepted, scaffolding in progress. This document is the reference for the
-v2 rebuild; the migration checklist at the bottom tracks what exists vs. planned.
+Status: released architecture for v2.0.0. The initial Transformer-first proposal
+was tested and superseded by the size-matched recurrent model. See RESEARCH.md
+for the experiment history and validation-selected checkpoints.
 
 ## 1. The contract (what v2 preserves)
 
@@ -32,12 +33,13 @@ packages/
   nakdimon/            # (py)  runtime: onnxruntime + a few hundred lines; `diacritize` CLI
   nakdimon-js/         # (ts)  same text layer + onnxruntime-web wrapper; npm package
   nakdimon-train/      # (py)  PyTorch: model, export, data pipeline, ablations
-models/                # released .onnx (fp16 + int8) + sidecar model-card JSON
+models/                # local research artifacts (ignored by Git)
 web/                   # static demo built on nakdimon-js
 ```
 
-- **ONNX is the only model format.** Python (`onnxruntime`), browser and Node
-  (`onnxruntime-web`, WASM + WebGPU) consume the identical file. The `.keras`
+- **ONNX is the inference format.** Python (`onnxruntime`), browser WASM (`onnxruntime-web`) and Node
+  (`onnxruntime-node`) consume the identical file. WebGPU is not a verified
+  backend for this recurrent release. The `.keras`
   runtime path, TF.js shards (`model_js/`), and conversion shims are gone.
 - **PyTorch replaces TensorFlow** for research. `torch.onnx.export` with dynamic
   axes replaces the tf2onnx script and the tf-keras compatibility shims; the
@@ -80,8 +82,8 @@ against it. Non-obvious facts now recorded explicitly:
 
 Models declare their inventory in a sidecar model card; the runtime assumes nothing.
 
-- **v1** (16 niqqud classes incl. the dead duplicate): what the shipped
-  `Nakdimon.onnx` uses. Kept forever for compatibility.
+- **v1** (16 niqqud classes incl. the dead duplicate): used by the original
+  model in `spec/fixtures/NakdimonV1.onnx`, retained for compatibility tests.
 - **v2** (15 classes): duplicate removed, U+05BA dropped, **qamats qatan (U+05C7)
   added as a first-class label**.
 
@@ -100,35 +102,31 @@ plain qamats. The plan:
    and the class is present-but-untrained. Evaluation always reports the folded
    metrics too, so v2 numbers stay comparable with v1 and published results.
 
-## 5. Model
+## 5. Released model
 
-Same interface (char ids in; N/D/S logits out), new body:
+The release uses two bidirectional LSTMs with summed directions, 400-dimensional
+embeddings and hidden states, a dense layer, and the same three classification
+heads. It has 5,319,222 parameters and a 21,287,770-byte float32 ONNX artifact.
+Right-padded sequences are packed during PyTorch training; export uses standard
+ONNX recurrent operators. There is no dictionary or language-specific decoding.
 
-- **Conv stem + pre-norm Transformer encoder with RoPE.** Embedding (d≈320) →
-  two depthwise-separable conv blocks (kernel 5; local n-gram bias) → 6 encoder
-  layers (4 heads, GELU, pre-norm, RoPE) → three linear heads. 6.39M params vs.
-  v1's 5.31M BiLSTM stack (verified against the released weights).
-- Why not keep the BiLSTM: poor int8 quantization, weak ORT-Web kernels, no
-  parallel scan, hard context ceiling. Why not SSM/Mamba: bidirectionality needs
-  two passes and ORT-Web op coverage is the one risk this project cannot take.
-- **Context 1024 chars** (v1: 80), free length axis in the export. Register cues,
-  construct chains, and qamats-qatan disambiguation live beyond 80 chars.
-- Ship fp16 (WebGPU) and dynamic-int8 (CPU/WASM) variants; target ≤8 MB download
-  (v1 TF.js shards: ~24 MB). QAT only if int8 costs > 0.1pp DEC.
+The 6.39M-parameter convolution/Transformer model remains available as an
+experimental baseline in `model.py`/`train.py`. Its tested recipes did not match
+the recurrent candidate. Quantized variants, large-scale pretraining, distillation
+and the earlier <=8 MB download target are not features of this release.
 
 ## 6. Training and data
 
-The v1 ablations showed corpus mixture beats architecture; v2 invests accordingly.
+The released candidate uses a bounded corpus curriculum: one premodern, two
+automatic and three modern epochs at length 80/batch 128, followed by three
+modern continuation epochs at length 256/batch 32. Adam, gradient clipping and
+EMA are conventional supervised-training components. Raw and EMA checkpoints
+are selected by macro word accuracy on 36 overlap-audited validation documents;
+inference context is fixed before test scoring. RESEARCH.md records all rates,
+seeds, selected epochs, data hashes and the non-pristine benchmark limitations.
 
-1. **Self-supervised pretraining**: masked-char denoising on large undotted
-   modern Hebrew (Wikipedia/OSCAR scale). Free data for a char encoder; expected
-   to be the biggest OOV lever. (v1's `pretrain.py` gestured at this.)
-2. **Silver distillation at scale**: label a large modern corpus with the best
-   available teacher, train the student on silver, fine-tune on gold modern.
-   ("Dictionary-free" is an inference property; the thesis survives.)
-3. **Boring, robust optimization**: AdamW, warmup + cosine, bf16,
-   temperature-weighted mixture sampling over corpora with a final gold-modern
-   stage — replacing the hand-tuned per-phase LR lists and `CircularLearningRate`.
+Pretraining, silver-label generation and qamats-qatan relabeling are separate
+experimental tools. None is required to reproduce the released training recipe.
 
 **Output convention — the "full script" constraint.** The corpus register is
 modern **ktiv male** spelling with diacritics layered onto the letters *as
@@ -142,16 +140,16 @@ projector** (`nakdimon_train.data.conventions`):
   sequence; a token whose letters differ from the input (inserted/removed
   matres lectionis, respelled words) is **rejected**, not repaired.
 - *Convention normalization*: the mark-level rewrites v1 applied ad-hoc to Dicta
-  output (meteg removal, kubuts+vav→shuruk, holam+vav rewrites, double-dagesh
-  collapse, …) become a single named, tested transform shared by the silver
-  pipeline, the qq relabeler, and evaluation of external systems.
+  output are handled by a named transform shared by silver/qq tools. Broad
+  qamats/vav rewrites were found to corrupt consonantal vavs and are disabled
+  by default; letter preservation alone does not justify changing vowels.
 
 ## 7. Inference
 
-- Sliding **1024-char windows, ~128 overlap, center-stitching**: each char takes
-  its prediction from the window where it is most central. Kills the v1
-  boundary-artifact class of errors. Parameters live in the model card.
-- **v1-compat mode**: the shipped v1 model is served exactly as v1 did
+- Sliding **128-character windows, 64 overlap, center-stitching**: each character
+  takes its prediction from the window where it is most central. Parameters live
+  in the required model card; the release uses the v2 inventory.
+- **v1-compat mode**: the preserved v1 fixture is served as v1 did
   (single 10000-char window, zero-padded to full width — the bidirectional pass
   reads padding, so padding is behaviorally load-bearing). `predict_v1.json`
   golden-pins this byte-for-byte, with outputs stored in NFC: v2 runtimes emit
@@ -161,36 +159,19 @@ projector** (`nakdimon_train.data.conventions`):
 - No server. Python CLI + library; browser fully client-side. A FastAPI
   one-liner can live in `examples/` for whoever wants HTTP.
 
-## 8. Evaluation and CI gates
+## 8. Evaluation and release checks
 
-- DEC/CHA/WOR/VOC (+OOV variants) stay canonical, ported into `nakdimon-train`.
-  With v2 inventory, metrics are reported both raw and qq-folded (§4).
-- CI gates: (a) **golden parity** — Python and TS byte-identical on
-  `spec/golden/`; (b) **model regression** — pinned metric floors on
-  `tests/validation` for each released model; (c) **spec sync** — packaged spec
-  copies equal `spec/hebrew.json`.
-- External systems (Dicta/Snopi/Morfix fetchers) become an optional research
-  extra used only to reproduce the paper tables; leakage guards
-  (MajAllNoDicta on the dicta test set) stay encoded in the eval driver.
+DEC/CHA/WOR/VOC and OOV metrics are implemented in `nakdimon-train`. Gold and
+reference artifacts are frozen before evaluation, and paired comparisons guard
+text alignment. The release preserves exact v1 compatibility goldens while also
+testing the new default model, model-card handling and Python/JavaScript parity.
+Python wheel installation is tested outside the checkout; the tag publisher runs
+CI and checks tag/package-version agreement before uploading to PyPI.
 
-## 9. Migration plan
-
-Phase 0 — DONE: spec + golden vectors generated from v1 as oracle.
-Phase 1 — DONE: `packages/nakdimon` (py) and `packages/nakdimon-js` (ts) pass
-goldens + byte-exact v1-model e2e; bundled model + explicit v1 card.
-Phase 2 — DONE: metrics ported (0.0 deviation vs the v1 oracle in legacy mode;
-`metrics_v2.json` pins the going-forward defaults), eval driver with leakage
-guard, corpus reader on the v2 text layer.
-Phase 3 — DONE except production training: full stack works end-to-end (smoke
-train → dynamic int32 ONNX → v2 model card → center-stitched inference, ONNX↔
-torch argmax parity 1.0); pretraining + silver pipeline + qq relabeler coded.
-Remaining: train the real v2 model on a GPU (pretrain → silver → gold), then
-int8/fp16 variants and a metric-floor regression gate for it.
-Phase 4 — DONE except publishing: v1 package/TF stack/`model_js/`/`other/`
-deleted (branch `v1-archive` preserves the tree), uv workspace root,
-`web/` rebuilt on `nakdimon-js`, corpora + tests NFC-normalized with per-file
-verified parse-invariance (13 files with biblical-style multi-vowel letters
-kept legacy order — see §3 note below). Remaining: PyPI 2.0 + npm publish.
+The old TensorFlow runtime/training tree is preserved at `v0.2.1`; the exact paper
+snapshot is `naacl-2022`. See V1_REPLICATION.md. The JavaScript distribution is a
+GitHub release archive; npm-registry publication and live-site deployment are
+separate from this package release.
 
 **Metrics parser note.** v1's positional grammar mis-parses a double-dagesh
 emission glitch present in some archived system outputs; the port reproduces it
@@ -201,7 +182,7 @@ the corpus normalization. **Multi-vowel letters** (ketiv/qere composites like
 ירושָׁלִַם) are the one case where NFC changes a last-wins parse; such files are
 left in legacy order rather than silently altered.
 
-## 10. Open items
+## 9. Open research items
 
 - Teacher licensing for silver data at scale (Dicta ToS for bulk labeling).
 - Qamats qatan relabel QA protocol and acceptance threshold (§4).

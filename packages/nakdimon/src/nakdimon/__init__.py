@@ -7,7 +7,7 @@ from importlib.resources import as_file, files
 
 from nakdimon.runtime import Diacritizer
 
-__version__ = "2.0.0a0"
+__version__ = "2.0.0"
 
 _cache: dict[str, Diacritizer] = {}
 

@@ -11,7 +11,6 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="manifest" href="/site.webmanifest">
   <link rel="stylesheet" type="text/css" href="style.css">
-  <link rel="preconnect" href="https://fonts.gstatic.com">
 </head>
 
 <body dir="rtl">
@@ -48,10 +47,12 @@
     </footer>
   </div>
 
-  <!-- Pinned onnxruntime-web build; wasmPaths below must match this version. -->
-  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js"></script>
+  <!-- build.mjs copies the pinned ONNX Runtime Web WASM assets into ort/. -->
+  <script src="./ort/ort.wasm.min.js"></script>
   <script>
-    ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
+    ort.env.wasm.wasmPaths = new URL("./ort/", document.baseURI).href;
+    // Single-thread WASM also works on ordinary static hosts without COOP/COEP.
+    ort.env.wasm.numThreads = 1;
   </script>
   <script type="module" src="app.js"></script>
 </body>

@@ -1,10 +1,21 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "nakdimon"
-version = "2.0.0a0"
+version = "2.0.0"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Elazar Gershuni", email = "elazarg@gmail.com" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+]
 description = "Hebrew niqqud (diacritics) restoration — text layer + ONNX runtime wrapper"
 requires-python = ">=3.12"
 dependencies = [
@@ -14,6 +25,11 @@ dependencies = [
 
 [project.scripts]
 diacritize = "nakdimon.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/elazarg/nakdimon"
+Documentation = "https://github.com/elazarg/nakdimon#readme"
+"Bug Tracker" = "https://github.com/elazarg/nakdimon/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]

@@ -20,16 +20,43 @@ export type TensorCtor = new (type: string, data: Int32Array, dims: number[]) =>
 export interface ModelCard {
   inventory?: InventoryName;
   window?: number;
+  /** Canonical field used by the Python exporter and .onnx.json sidecars. */
+  pad_to_window?: boolean;
+  /** Backwards-compatible JavaScript spelling. */
   padToWindow?: boolean;
   overlap?: number;
 }
 
-const DEFAULT_CARD: Required<ModelCard> = {
+type ResolvedModelCard = Required<Pick<ModelCard, "inventory" | "window" | "padToWindow" | "overlap">>;
+
+const DEFAULT_CARD: ResolvedModelCard = {
   inventory: "v1",
   window: 10000,
   padToWindow: true,
   overlap: 0,
 };
+
+function resolveModelCard(card: ModelCard): ResolvedModelCard {
+  for (const flag of [card.pad_to_window, card.padToWindow]) {
+    if (flag !== undefined && typeof flag !== "boolean") throw new Error("model card: padding flag must be boolean");
+  }
+  if (card.pad_to_window !== undefined && card.padToWindow !== undefined && card.pad_to_window !== card.padToWindow) {
+    throw new Error("model card: conflicting pad_to_window and padToWindow");
+  }
+  const merged = {
+    ...DEFAULT_CARD,
+    ...card,
+    padToWindow: card.pad_to_window ?? card.padToWindow ?? DEFAULT_CARD.padToWindow,
+  };
+  if (merged.inventory !== "v1" && merged.inventory !== "v2") throw new Error("model card: unknown inventory");
+  if (!Number.isInteger(merged.window) || merged.window < (merged.padToWindow ? 2 : 1)) {
+    throw new Error("model card: invalid window");
+  }
+  if (!Number.isInteger(merged.overlap) || merged.overlap < 0 || merged.overlap >= merged.window) {
+    throw new Error("model card: need integer 0 <= overlap < window");
+  }
+  return merged;
+}
 
 /** Start offsets of overlapping windows covering [0, n); last window right-aligned. */
 export function windowStarts(n: number, window: number, overlap: number): number[] {
@@ -113,7 +140,7 @@ export class Diacritizer {
   private readonly overlap: number;
 
   constructor(session: OrtSessionLike, Tensor: TensorCtor, card: ModelCard = {}) {
-    const merged = { ...DEFAULT_CARD, ...card };
+    const merged = resolveModelCard(card);
     this.session = session;
     this.Tensor = Tensor;
     this.inventory = new Inventory(merged.inventory);
@@ -223,7 +250,9 @@ export interface OrtModule {
   Tensor: TensorCtor;
 }
 
-/** Convenience wiring for an injected onnxruntime-web (or -node) module. */
+/** Wire an injected ONNX Runtime module to a model and its parsed .onnx.json card.
+ * Omitting the card retains the historical v1 contract; v2 models require their card.
+ */
 export async function createDiacritizer(ort: OrtModule, modelUrl: string, card?: ModelCard): Promise<Diacritizer> {
   const session = await ort.InferenceSession.create(modelUrl);
   return new Diacritizer(session, ort.Tensor, card);

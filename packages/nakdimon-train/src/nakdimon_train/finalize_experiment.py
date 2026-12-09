@@ -28,6 +28,9 @@ from nakdimon_train.metrics import read_document
 from nakdimon_train.recurrent import NakdimonRecurrent, RecurrentConfig
 
 
+REFERENCE_V1_PATH = Path("spec/fixtures/NakdimonV1.onnx")
+
+
 def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -162,10 +165,11 @@ def freeze(checkpoint, out, window, overlap, *, selection_dir=Path("models/resea
                 + [Path("spec/hebrew.json"), Path("packages/nakdimon/src/nakdimon/data/hebrew.json")]
             )
         },
-        "reference_model_sha256": digest("packages/nakdimon/src/nakdimon/data/Nakdimon.onnx"),
+        "reference_model_path": REFERENCE_V1_PATH.as_posix(),
+        "reference_model_sha256": digest(REFERENCE_V1_PATH),
         "reference_card_sha256": (
-            digest("packages/nakdimon/src/nakdimon/data/Nakdimon.onnx.json")
-            if Path("packages/nakdimon/src/nakdimon/data/Nakdimon.onnx.json").exists()
+            digest(REFERENCE_V1_PATH.with_suffix(".onnx.json"))
+            if REFERENCE_V1_PATH.with_suffix(".onnx.json").exists()
             else None
         ),
         "benchmark_previously_observed": True,
@@ -230,7 +234,7 @@ def benchmark(out, *, expected_dir=None):
     for path, expected_hash in receipt["selection_inputs"].items():
         if digest(out / "selection-evidence" / Path(path).name) != expected_hash:
             raise ValueError(f"frozen selection evidence changed: {path}")
-    reference_path = Path("packages/nakdimon/src/nakdimon/data/Nakdimon.onnx")
+    reference_path = Path(receipt.get("reference_model_path", REFERENCE_V1_PATH))
     reference_card = reference_path.with_suffix(".onnx.json")
     if digest(reference_path) != receipt["reference_model_sha256"]:
         raise ValueError("reference model changed")
@@ -249,7 +253,7 @@ def benchmark(out, *, expected_dir=None):
         raise ValueError("benchmark directory already exists; do not mix stale predictions")
     shutil.copytree(gold_root, root / "expected")
     models = {
-        "ReferenceV1": Path("packages/nakdimon/src/nakdimon/data/Nakdimon.onnx"),
+        "ReferenceV1": reference_path,
         "Candidate": out / "NakdimonV2.onnx",
         **prior_models,
     }

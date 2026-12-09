@@ -1,5 +1,5 @@
 {
- "model": "nakdimon/data/Nakdimon.onnx",
+ "model": "spec/fixtures/NakdimonV1.onnx",
  "comment": "outputs of the v1 predict() pipeline stored in NFC (v2 runtimes emit NFC natively, so these must match byte-exactly; comparing against raw v1 output requires NFC on both sides)",
  "cases": [
   {
@@ -26,5 +26,6 @@
    "input": "אין לי מושג מה יקרה מחר, אבל זה בסדר גמור.",
    "output": "אֵין לִי מוּשָּׂג מָה יִקְרֶה מָחָר, אֲבָל זֶה בְּסֵדֶר גָּמוּר."
   }
- ]
+ ],
+ "model_sha256": "ab08a8c47daf33886c224859347fa5420c2bfe7ecf4afd2d3387f32b0af12c67"
 }

@@ -64,3 +64,24 @@ test("stitch.json: center-stitched inference matches golden byte-for-byte", asyn
     assert.strictEqual(out.normalize("NFC"), out);
   }
 });
+
+test("an unmodified Python model card selects the same stitched inference", async () => {
+  const diacritizer = new Diacritizer(fakeSession, FakeTensor, golden.card);
+  for (const c of golden.cases) {
+    assert.equal(await diacritizer.diacritize(c.text), c.output);
+  }
+});
+
+test("conflicting padding aliases and invalid window settings fail before inference", () => {
+  for (const invalid of [
+    { ...golden.card, padToWindow: true },
+    { ...golden.card, window: 0 },
+    { ...golden.card, overlap: golden.card.window },
+    { ...golden.card, overlap: -1 },
+    { ...golden.card, window: 1.5 },
+    { ...golden.card, pad_to_window: "false" },
+    { ...golden.card, pad_to_window: null },
+  ]) {
+    assert.throws(() => new Diacritizer(fakeSession, FakeTensor, invalid), /model card:/);
+  }
+});

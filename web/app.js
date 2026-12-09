@@ -27,20 +27,25 @@ function loadDiacritizer() {
 
   diacritizerPromise = (async () => {
     if (typeof ort === "undefined") {
-      throw new Error("ort (onnxruntime-web) לא נטען — בדקו את החיבור לאינטרנט.");
+      throw new Error("לא ניתן לטעון את מנוע הניקוד. נסו לרענן את הדף.");
     }
     let response;
     try {
       response = await fetch(MODEL_URL, { method: "HEAD" });
     } catch {
-      throw new Error(`לא ניתן לגשת לקובץ המודל (${MODEL_URL}).`);
+      throw new Error("לא ניתן לטעון את המודל. בדקו את החיבור לאינטרנט ונסו שוב.");
     }
     if (!response.ok) {
       throw new Error(
-        `קובץ המודל חסר (${MODEL_URL}). יש להריץ את build.sh כדי להעתיק אותו אל web/.`,
+        "לא ניתן לטעון את המודל. נסו שוב בעוד רגע.",
       );
     }
-    return createDiacritizer(ort, MODEL_URL);
+    const cardResponse = await fetch(`${MODEL_URL}.json`);
+    if (!cardResponse.ok) {
+      throw new Error("לא ניתן לטעון את הגדרות המודל. נסו שוב בעוד רגע.");
+    }
+    const card = await cardResponse.json();
+    return createDiacritizer(ort, MODEL_URL, card);
   })();
 
   diacritizerPromise
@@ -52,6 +57,7 @@ function loadDiacritizer() {
       console.error(err);
       setStatus(String(err.message || err), true);
       diacritizerPromise = null; // allow retry on next click
+      dotButton.disabled = false;
     });
 
   return diacritizerPromise;

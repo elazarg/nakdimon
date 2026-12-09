@@ -364,7 +364,7 @@ wheels = [
 
 [[package]]
 name = "nakdimon"
-version = "2.0.0a0"
+version = "2.0.0"
 source = { editable = "packages/nakdimon" }
 dependencies = [
     { name = "numpy" },
@@ -388,7 +388,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "nakdimon-train"
-version = "2.0.0a0"
+version = "2.0.0"
 source = { editable = "packages/nakdimon-train" }
 dependencies = [
     { name = "nakdimon" },

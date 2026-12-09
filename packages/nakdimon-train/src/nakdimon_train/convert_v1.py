@@ -147,7 +147,7 @@ def synthetic_probe(original, converted) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=Path("packages/nakdimon/src/nakdimon/data/Nakdimon.onnx"))
+    parser.add_argument("--source", type=Path, default=Path("spec/fixtures/NakdimonV1.onnx"))
     parser.add_argument("--out", type=Path, default=Path("models/research/v1-fused/NakdimonV1Fused.onnx"))
     parser.add_argument("--golden", type=Path, default=Path("spec/golden/predict_v1.json"))
     args = parser.parse_args()

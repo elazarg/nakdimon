@@ -1,9 +1,9 @@
 {
   "name": "nakdimon",
-  "version": "2.0.0-alpha.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Hebrew niqqud (diacritics) restoration — text layer + ONNX runtime wrapper",
+  "description": "Hebrew niqqud restoration with a shared ONNX model and spec-driven runtime",
   "license": "MIT",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -19,11 +19,26 @@
   "scripts": {
     "build": "tsc",
     "embed-spec": "node scripts/embed-spec.mjs",
-    "test": "npm run build && node --test \"test/*.test.mjs\""
+    "test": "npm run build && node --test \"test/*.test.mjs\"",
+    "prepack": "npm run build"
   },
   "devDependencies": {
     "@types/node": "^20",
     "onnxruntime-node": "^1.31.1",
+    "onnxruntime-web": "1.22.0",
     "typescript": "^5"
+  },
+  "author": "Elazar Gershuni",
+  "homepage": "https://github.com/elazarg/nakdimon",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/elazarg/nakdimon.git",
+    "directory": "packages/nakdimon-js"
+  },
+  "bugs": {
+    "url": "https://github.com/elazarg/nakdimon/issues"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

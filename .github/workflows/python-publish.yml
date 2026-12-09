@@ -9,78 +9,89 @@ permissions:
   contents: read
 
 jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
   build:
-    name: Build distribution 📦
+    name: Build and verify release distributions
+    needs: checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Set up Python
-        uses: actions/setup-python@v7
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.x"
-      - name: Install build
-        run: python -m pip install --upgrade pip build
-      - name: Build wheel + sdist
-        run: python -m build packages/nakdimon --outdir dist/
-      - name: Store the distribution packages
-        uses: actions/upload-artifact@v7
+          python-version: '3.13'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Verify tag, versions and bundled model
+        run: python scripts/check_release.py --tag "$GITHUB_REF_NAME"
+      - name: Build wheel and source distribution
+        run: |
+          python -m pip install build twine
+          python -m build packages/nakdimon --outdir dist/
+          python -m twine check dist/*
+      - name: Build JavaScript archive and static demo
+        run: |
+          npm ci --prefix packages/nakdimon-js
+          npm run build --prefix packages/nakdimon-js
+          mkdir release-assets
+          cd packages/nakdimon-js
+          npm pack --pack-destination "$GITHUB_WORKSPACE/release-assets"
+          cd "$GITHUB_WORKSPACE"
+          node web/build.mjs
+          python scripts/create_release_assets.py --out release-assets
+      - uses: actions/upload-artifact@v7
         with:
           name: python-package-distributions
           path: dist/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-assets
+          path: release-assets/
 
   publish-to-pypi:
-    name: Publish 🐍 to PyPI
-    if: startsWith(github.ref, 'refs/tags/')
-    needs:
-      - build
+    name: Publish to PyPI
+    needs: build
     runs-on: ubuntu-latest
     environment:
       name: release
       url: https://pypi.org/p/nakdimon
     permissions:
-      id-token: write  # mandatory for trusted publishing
+      id-token: write
     steps:
-      - name: Download all the dists
-        uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8
         with:
           name: python-package-distributions
           path: dist/
-      - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+      - uses: pypa/gh-action-pypi-publish@release/v1
 
   github-release:
-    name: Sign 🐍 with Sigstore + GitHub Release
-    needs:
-      - publish-to-pypi
+    name: Sign and publish GitHub release
+    needs: publish-to-pypi
     runs-on: ubuntu-latest
     permissions:
-      contents: write  # for GitHub Releases
-      id-token: write  # for sigstore
+      contents: write
+      id-token: write
     steps:
-      - name: Download all the dists
-        uses: actions/download-artifact@v8
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: python-package-distributions
           path: dist/
-      - name: Sign the dists with Sigstore
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-assets
+          path: release-assets/
+      - name: Sign Python distributions
         uses: sigstore/gh-action-sigstore-python@790bc6befb9d733738f18d8f895854b453640ec9 # v3.5.0
         with:
           inputs: >-
             ./dist/*.tar.gz
             ./dist/*.whl
-      - name: Create GitHub Release
+      - name: Publish release notes and files
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: >-
-          gh release create
-          '${{ github.ref_name }}'
-          --repo '${{ github.repository }}'
-          --title 'nakdimon ${{ github.ref_name }}'
-          --generate-notes
-      - name: Upload artifact signatures to GitHub Release
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: >-
-          gh release upload
-          '${{ github.ref_name }}' dist/**
-          --repo '${{ github.repository }}'
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Nakdimon $GITHUB_REF_NAME" --notes-file RELEASE_NOTES.md
+          gh release upload "$GITHUB_REF_NAME" dist/* release-assets/* --repo "$GITHUB_REPOSITORY"

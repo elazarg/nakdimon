@@ -1,7 +1,28 @@
 {
- "inventory": "v1",
- "window": 10000,
- "pad_to_window": true,
- "overlap": 0,
- "comment": "original Nakdimon model (paper); v1 inventory and windowing, byte-pinned by spec/golden/predict_v1.json"
+  "inventory": "v2",
+  "window": 128,
+  "overlap": 64,
+  "pad_to_window": false,
+  "stitching": "center",
+  "config": {
+    "n_letters": 43,
+    "n_niqqud": 15,
+    "n_dagesh": 3,
+    "n_sin": 4,
+    "d_model": 400,
+    "n_layers": 2,
+    "dropout": 0.1,
+    "max_context": 80,
+    "architecture": "bilstm"
+  },
+  "sha256": "8e5a1c6793319ba2624995e9317b638f4b0a95d6caf334df64c1881de20081f5",
+  "model_id": "nakdimon-2.0.0",
+  "corpus_revision": "cb1dfa190f345679fd38b163c89e168743484086",
+  "training_seed": 2,
+  "selected_checkpoint": {
+    "stage": "modern continuation",
+    "epoch": 3,
+    "weights": "ema"
+  },
+  "research_results": "https://github.com/elazarg/nakdimon/blob/v2.0.0/research/results/20261210-corrected-corpus.json"
 }
