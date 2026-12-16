@@ -19,7 +19,7 @@ classifiers = [
 description = "Hebrew niqqud (diacritics) restoration — text layer + ONNX runtime wrapper"
 requires-python = ">=3.12"
 dependencies = [
-    "onnxruntime>=1.20",
+    "onnxruntime>=1.32.0",
     "numpy>=2.1",
 ]
 
